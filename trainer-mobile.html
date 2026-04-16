@@ -1,0 +1,2548 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ФитПланер · Тренер (mobile)</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        /* ─── Page shell ─── */
+        body {
+            min-height: 100vh;
+            background: #08111f;
+            background-image:
+                radial-gradient(ellipse at 20% 10%, rgba(16,185,129,0.10) 0%, transparent 55%),
+                radial-gradient(ellipse at 80% 90%, rgba(99,102,241,0.08) 0%, transparent 55%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            padding: 1.5rem;
+            gap: 1.25rem;
+            overflow-y: auto;
+        }
+
+        .page-header { text-align: center; }
+        .page-title  { font-size: 1.1rem; font-weight: 800; color: rgba(255,255,255,0.88); letter-spacing: -0.02em; }
+        .page-subtitle { font-size: 0.68rem; color: rgba(255,255,255,0.28); margin-top: 0.2rem; text-transform: uppercase; letter-spacing: 0.1em; }
+
+        /* ─── Phone wrap ─── */
+        .phone-wrap { position: relative; }
+
+        .pb { position: absolute; background: #2c2c2e; border-radius: 2px; }
+        .pb-silent { left: -4px; top: 118px; width: 4px; height: 30px; border-radius: 2px 0 0 2px; }
+        .pb-vol-up { left: -4px; top: 164px; width: 4px; height: 44px; border-radius: 2px 0 0 2px; }
+        .pb-vol-dn { left: -4px; top: 218px; width: 4px; height: 44px; border-radius: 2px 0 0 2px; }
+        .pb-power  { right: -4px; top: 185px; width: 4px; height: 68px; border-radius: 0 2px 2px 0; }
+
+        .phone-frame {
+            width: 390px;
+            height: 780px;
+            background: #1c1c1e;
+            border-radius: 54px;
+            position: relative;
+            box-shadow:
+                inset 0 0 0 1.5px rgba(255,255,255,0.13),
+                0 0 0 1px rgba(0,0,0,0.9),
+                0 60px 140px rgba(0,0,0,0.75),
+                0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .dynamic-island {
+            position: absolute;
+            top: 16px; left: 50%;
+            transform: translateX(-50%);
+            width: 126px; height: 37px;
+            background: #000;
+            border-radius: 20px;
+            z-index: 30;
+            pointer-events: none;
+        }
+
+        .home-ind {
+            position: absolute;
+            bottom: 9px; left: 50%;
+            transform: translateX(-50%);
+            width: 134px; height: 5px;
+            background: rgba(255,255,255,0.22);
+            border-radius: 3px;
+            z-index: 30;
+            pointer-events: none;
+        }
+
+        /* ── Phone screen (containing block for all app elements) ── */
+        .phone-screen {
+            position: absolute;
+            inset: 11px;
+            border-radius: 44px;
+            overflow: hidden;
+            background: #f5f7fa;
+        }
+
+        /* ─── App root (fills phone-screen, replaces <body> for layout) ─── */
+        .app-root {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        /* ─── Design tokens ─── */
+        .app-root {
+            --primary: #10b981;
+            --primary-light: #d1fae5;
+            --primary-dark: #065f46;
+            --bg: #f5f7fa;
+            --card: #ffffff;
+            --text: #1a1a2e;
+            --text-2: #64748b;
+            --text-3: #94a3b8;
+            --border: #f1f5f9;
+            --border-2: #e2e8f0;
+            --status-h: 54px;
+            --nav-h: 83px;
+            color: var(--text);
+        }
+
+        /* ── Status bar ── */
+        .status-bar {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: var(--status-h);
+            background: var(--card);
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            padding: 0 24px 10px;
+            z-index: 100;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .status-time  { font-size: 0.88rem; font-weight: 700; color: var(--text); }
+        .status-icons { display: flex; gap: 4px; align-items: center; font-size: 0.62rem; font-weight: 600; color: var(--text-2); }
+
+        /* ── Pages container ── */
+        .pages-container {
+            position: absolute;
+            top: var(--status-h);
+            bottom: var(--nav-h);
+            left: 0; right: 0;
+            overflow: hidden;
+        }
+
+        .page {
+            position: absolute;
+            inset: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            display: none;
+        }
+        .page.active { display: block; }
+
+        /* ── Page header ── */
+        .page-header {
+            position: sticky;
+            top: 0;
+            background: var(--card);
+            z-index: 50;
+            padding: 16px 20px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .page-title-app {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--text);
+            letter-spacing: -0.03em;
+        }
+
+        .page-subtitle-app {
+            font-size: 0.76rem;
+            color: var(--text-3);
+            margin-top: 2px;
+        }
+
+        /* ── Section ── */
+        .section { padding: 16px 16px 0; }
+        .section-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--text-3);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 10px;
+        }
+
+        /* ── Card ── */
+        .card {
+            background: var(--card);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+
+        /* ── Bottom nav ── */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: var(--nav-h);
+            background: var(--card);
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: flex-start;
+            padding-top: 10px;
+            z-index: 100;
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
+            padding: 0;
+        }
+
+        .nav-icon { font-size: 1.3rem; line-height: 1; }
+        .nav-lbl  { font-size: 0.68rem; font-weight: 600; color: var(--text-3); }
+        .nav-item.active .nav-lbl { color: var(--primary); }
+
+        /* ═══════════════════════════════════
+           SCHEDULE PAGE
+        ═══════════════════════════════════ */
+        .week-strip-wrap {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 16px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        .week-strip-wrap::-webkit-scrollbar { display: none; }
+
+        .week-strip { display: flex; gap: 8px; min-width: max-content; }
+
+        .week-day {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 12px;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: background 0.15s;
+            min-width: 48px;
+        }
+
+        .wday-label { font-size: 0.65rem; font-weight: 600; color: var(--text-3); text-transform: uppercase; }
+        .wday-num   { font-size: 1rem; font-weight: 700; color: var(--text); }
+
+        .week-day.has-events .wday-num { color: var(--primary); }
+        .week-day.today { background: var(--primary-light); }
+        .week-day.today .wday-label { color: var(--primary-dark); }
+        .week-day.today .wday-num   { color: var(--primary-dark); }
+        .week-day.selected { background: var(--primary); }
+        .week-day.selected .wday-label,
+        .week-day.selected .wday-num { color: white; }
+
+        .schedule-day-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text);
+            padding: 16px 20px 8px;
+        }
+
+        .session-card {
+            background: var(--card);
+            margin: 0 16px 10px;
+            border-radius: 16px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+
+        .session-time { font-size: 0.85rem; font-weight: 700; color: var(--text-2); min-width: 42px; }
+
+        .session-avatar {
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.78rem; font-weight: 800; color: white;
+            flex-shrink: 0;
+        }
+
+        .session-info { flex: 1; min-width: 0; }
+        .session-name { font-size: 0.9rem; font-weight: 700; color: var(--text); }
+        .session-type { font-size: 0.75rem; color: var(--text-3); margin-top: 2px; }
+
+        .session-status {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 8px;
+            white-space: nowrap;
+        }
+        .status-done   { background: #d1fae5; color: #065f46; }
+        .status-active { background: #fef3c7; color: #92400e; }
+        .status-plan   { background: #f1f5f9; color: #64748b; }
+
+        .empty-day { text-align: center; padding: 48px 20px; color: var(--text-3); font-size: 0.85rem; }
+        .empty-day-icon { font-size: 2.5rem; display: block; margin-bottom: 12px; }
+
+        /* ═══════════════════════════════════
+           CLIENTS PAGE
+        ═══════════════════════════════════ */
+        .clients-list { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+
+        .client-row {
+            background: var(--card);
+            border-radius: 18px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+            cursor: pointer;
+            transition: transform 0.12s;
+        }
+        .client-row:active { transform: scale(0.98); }
+
+        .client-avatar {
+            width: 50px; height: 50px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.9rem; font-weight: 800; color: white;
+            flex-shrink: 0;
+        }
+
+        .client-info { flex: 1; min-width: 0; }
+        .client-name { font-size: 0.95rem; font-weight: 700; color: var(--text); }
+        .client-age  { font-size: 0.75rem; color: var(--text-3); margin-top: 1px; }
+        .client-meta { font-size: 0.73rem; color: var(--primary); margin-top: 3px; font-weight: 600; }
+
+        .client-badge { font-size: 0.75rem; font-weight: 800; padding: 4px 10px; border-radius: 10px; }
+        .badge-neg { background: #d1fae5; color: #065f46; }
+        .badge-pos { background: #fef3c7; color: #92400e; }
+
+        .client-arrow { color: var(--text-3); font-size: 1.1rem; margin-left: 4px; }
+
+        /* ── Client subpage ── */
+        .subpage {
+            position: absolute;
+            inset: 0;
+            background: var(--bg);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            transform: translateX(100%);
+            transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+            z-index: 60;
+        }
+        .subpage.open { transform: translateX(0); }
+
+        .subpage-header {
+            position: sticky;
+            top: 0;
+            background: var(--card);
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .back-btn {
+            width: 34px; height: 34px;
+            background: var(--bg);
+            border: none;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--primary);
+            flex-shrink: 0;
+        }
+
+        .subpage-title    { font-size: 1.05rem; font-weight: 800; color: var(--text); }
+        .subpage-subtitle { font-size: 0.75rem; color: var(--text-3); }
+
+        .edit-btn {
+            width: 34px; height: 34px;
+            background: var(--bg);
+            border: none;
+            border-radius: 50%;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .client-hero {
+            background: var(--card);
+            padding: 20px 20px 16px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .hero-avatar {
+            width: 64px; height: 64px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; font-weight: 800; color: white;
+            flex-shrink: 0;
+        }
+
+        .hero-info { flex: 1; }
+        .hero-name { font-size: 1.2rem; font-weight: 800; color: var(--text); letter-spacing: -0.02em; }
+        .hero-contacts { display: flex; flex-direction: column; gap: 3px; margin-top: 5px; }
+        .hero-contact-row { font-size: 0.76rem; color: var(--text-2); }
+
+        .hero-badge { font-size: 0.85rem; font-weight: 800; padding: 5px 12px; border-radius: 12px; }
+
+        /* Inner tabs */
+        .inner-tabs { display: flex; background: var(--card); border-bottom: 1px solid var(--border); }
+
+        .inner-tab {
+            flex: 1;
+            padding: 11px 0;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-3);
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
+            border-bottom: 2px solid transparent;
+            transition: color 0.15s, border-color 0.15s;
+        }
+        .inner-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* Profile metrics — body measurements list */
+        .measures-list {
+            background: var(--card);
+            margin: 16px;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+
+        .measure-row {
+            display: flex;
+            align-items: center;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+        }
+        .measure-row:last-child { border-bottom: none; }
+
+        .measure-name  { font-size: 0.88rem; color: var(--text-2); flex: 1; }
+        .measure-val   { font-size: 0.95rem; font-weight: 800; color: var(--text); }
+        .measure-unit  { font-size: 0.78rem; color: var(--text-3); margin-left: 2px; margin-right: 10px; }
+        .measure-delta { font-size: 0.8rem; font-weight: 700; min-width: 52px; text-align: right; }
+        .delta-neg { color: #10b981; }
+        .delta-pos { color: #ef4444; }
+
+        /* ── Period report (bottom sheet) ── */
+        .period-summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 20px 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .period-summary-avg { font-size: 0.88rem; font-weight: 800; color: var(--text); }
+        .period-summary-sub { font-size: 0.72rem; color: var(--text-3); margin-top: 2px; }
+
+        .period-ok-badge {
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 10px;
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .period-day-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        .period-day-row:last-child { border-bottom: none; }
+
+        .period-day-icon { font-size: 1rem; flex-shrink: 0; width: 20px; text-align: center; }
+        .period-day-label { font-size: 0.82rem; font-weight: 700; color: var(--text); min-width: 52px; }
+        .period-day-kcal  { font-size: 0.82rem; font-weight: 800; color: var(--text); min-width: 68px; }
+        .period-day-macros { display: flex; gap: 6px; flex-wrap: wrap; }
+        .period-macro-tag  {
+            font-size: 0.68rem; font-weight: 700;
+            padding: 2px 6px; border-radius: 6px;
+        }
+
+        /* ── Nutrition feed ── */
+        .nutrition-feed { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+
+        .nutr-day-card {
+            background: var(--card);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+            transition: box-shadow 0.2s, border 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .nutr-day-card.period-active {
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16,185,129,0.12), 0 2px 8px rgba(0,0,0,0.07);
+            background: #f0fdf9;
+        }
+
+        .nutr-day-card.period-dimmed {
+            opacity: 0.38;
+        }
+
+        .nutr-day-header {
+            padding: 13px 16px 0;
+        }
+
+        .nutr-day-date {
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--text);
+            letter-spacing: -0.02em;
+        }
+
+        .nutr-day-total {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            padding: 8px 16px 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .meal-block {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        .meal-block:last-child { border-bottom: none; }
+
+        .meal-icon { font-size: 1.1rem; flex-shrink: 0; }
+
+        .meal-info { flex: 1; min-width: 0; }
+        .meal-name { font-size: 0.82rem; font-weight: 700; color: var(--text); }
+        .meal-kcal { font-size: 0.72rem; color: var(--text-3); margin-top: 1px; }
+
+        .meal-thumb {
+            width: 56px; height: 56px;
+            border-radius: 12px;
+            overflow: hidden;
+            flex-shrink: 0;
+            cursor: pointer;
+            transition: transform 0.12s;
+        }
+        .meal-thumb:active { transform: scale(0.92); }
+
+        .meal-thumb-inner {
+            width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem;
+        }
+
+        .meal-no-photo {
+            width: 56px; height: 56px;
+            border-radius: 12px;
+            background: var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.6rem;
+            color: var(--text-3);
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.3;
+            flex-shrink: 0;
+        }
+
+        /* Contacts tab */
+        .contacts-list {
+            background: var(--card);
+            margin: 16px;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+
+        .contact-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+        }
+        .contact-row:last-child { border-bottom: none; }
+
+        .contact-icon { font-size: 1.15rem; flex-shrink: 0; }
+        .contact-val  { font-size: 0.88rem; font-weight: 600; color: var(--text); }
+
+        /* Checkin feed */
+        .checkin-feed { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+        .checkin-card {
+            background: var(--card);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+        }
+
+        .checkin-date {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: var(--text);
+            letter-spacing: -0.02em;
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px 0;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .card-toggle {
+            background: none;
+            border: none;
+            cursor: pointer;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            color: var(--text-3);
+            font-size: 1.1rem;
+            line-height: 1;
+            transition: transform 0.22s, background 0.15s;
+            transform: rotate(0deg);
+            flex-shrink: 0;
+        }
+        .card-toggle.open { transform: rotate(90deg); }
+        .card-toggle:active { background: var(--bg); }
+
+        .card-body { display: none; }
+        .card-body.open { display: block; }
+
+        /* КБЖУ tags */
+        .kbzhu-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; }
+
+        .kbzhu-tag { font-size: 0.85rem; font-weight: 700; padding: 5px 10px; border-radius: 10px; }
+        .tag-kcal  { background: #fef3c7; color: #92400e; }
+        .tag-prot  { background: #d1fae5; color: #065f46; }
+        .tag-fat   { background: #fee2e2; color: #991b1b; }
+        .tag-carb  { background: #e0f2fe; color: #075985; }
+
+        /* Nutrition report button */
+        .nutr-btn {
+            margin: 0 16px 12px;
+            background: var(--bg);
+            border: 1px solid var(--border-2);
+            border-radius: 12px;
+            padding: 9px 14px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-2);
+            cursor: pointer;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            width: calc(100% - 32px);
+        }
+
+        /* ── Photo strip (smaller, horizontal) ── */
+        .photo-strip {
+            display: flex;
+            gap: 8px;
+            padding: 0 16px 14px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .photo-strip::-webkit-scrollbar { display: none; }
+
+        .photo-thumb {
+            width: 72px;
+            height: 72px;
+            border-radius: 14px;
+            overflow: hidden;
+            flex-shrink: 0;
+            cursor: pointer;
+            transition: transform 0.12s, opacity 0.12s;
+        }
+        .photo-thumb:active { transform: scale(0.93); opacity: 0.8; }
+
+        .photo-thumb-inner {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+        }
+
+        /* Notes section */
+        .notes-section { padding: 0 16px 16px; }
+
+        .notes-section-title {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-2);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .note-entry {
+            display: flex;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid #fde68a;
+        }
+
+        .note-entry-date {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #b45309;
+            white-space: nowrap;
+            min-width: 52px;
+        }
+
+        .note-entry-text { font-size: 0.82rem; color: var(--text); line-height: 1.5; }
+
+        .note-new-textarea {
+            width: 100%;
+            border: 1.5px solid var(--border-2);
+            border-radius: 12px;
+            padding: 10px 12px;
+            font-size: 0.82rem;
+            font-family: inherit;
+            color: var(--text);
+            resize: none;
+            background: var(--bg);
+            margin-top: 10px;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+        .note-new-textarea:focus { border-color: var(--primary); }
+
+        .note-save-btn {
+            margin-top: 8px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 8px 16px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        /* ═══════════════════════════════════
+           DASHBOARD PAGE
+        ═══════════════════════════════════ */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 16px;
+        }
+
+        .stat-card {
+            background: var(--card);
+            border-radius: 18px;
+            padding: 16px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+
+        .stat-icon  { font-size: 1.4rem; margin-bottom: 8px; }
+        .stat-value { font-size: 1.8rem; font-weight: 800; color: var(--text); letter-spacing: -0.04em; }
+        .stat-label { font-size: 0.72rem; color: var(--text-3); font-weight: 600; margin-top: 2px; }
+        .stat-sub   { font-size: 0.75rem; color: var(--primary); font-weight: 700; margin-top: 4px; }
+
+        .upcoming-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        .upcoming-item:last-child { border-bottom: none; }
+
+        .upc-time { font-size: 0.82rem; font-weight: 700; color: var(--text-2); min-width: 42px; }
+        .upc-dot  { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); flex-shrink: 0; }
+        .upc-info { flex: 1; }
+        .upc-name { font-size: 0.85rem; font-weight: 700; color: var(--text); }
+        .upc-type { font-size: 0.72rem; color: var(--text-3); margin-top: 1px; }
+
+        /* ═══════════════════════════════════
+           NUTRITION BOTTOM SHEET
+        ═══════════════════════════════════ */
+        .sheet-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .sheet-overlay.open { opacity: 1; pointer-events: all; }
+
+        .bottom-sheet {
+            position: absolute;
+            left: 0; right: 0; bottom: 0;
+            background: var(--card);
+            border-radius: 24px 24px 0 0;
+            z-index: 201;
+            transform: translateY(100%);
+            transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+            max-height: 80%;
+            overflow-y: auto;
+        }
+        .sheet-overlay.open .bottom-sheet { transform: translateY(0); }
+
+        .sheet-handle {
+            width: 40px; height: 4px;
+            background: var(--border-2);
+            border-radius: 2px;
+            margin: 12px auto 0;
+        }
+
+        .sheet-title { font-size: 1.05rem; font-weight: 800; color: var(--text); padding: 16px 20px 12px; border-bottom: 1px solid var(--border); letter-spacing: -0.02em; }
+
+        .sheet-section { padding: 14px 20px; }
+        .sheet-section-title { font-size: 0.7rem; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+
+        .nutr-bars { display: flex; flex-direction: column; gap: 10px; }
+
+        .nutr-bar-row { display: flex; align-items: center; gap: 10px; }
+        .nutr-bar-label { font-size: 0.78rem; font-weight: 700; color: var(--text-2); min-width: 60px; }
+        .nutr-bar-track { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+        .nutr-bar-fill  { height: 100%; border-radius: 4px; transition: width 0.4s; }
+        .nutr-bar-val   { font-size: 0.78rem; font-weight: 700; color: var(--text); min-width: 50px; text-align: right; }
+
+        .nutr-big-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            padding: 14px 20px;
+        }
+
+        .nutr-big-item { text-align: center; }
+        .nutr-big-val  { font-size: 1.2rem; font-weight: 800; color: var(--text); }
+        .nutr-big-lbl  { font-size: 0.65rem; color: var(--text-3); font-weight: 600; margin-top: 2px; }
+
+        /* ═══════════════════════════════════
+           PHOTO LIGHTBOX
+        ═══════════════════════════════════ */
+        .photo-lightbox {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.92);
+            z-index: 300;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+        .photo-lightbox.open { opacity: 1; pointer-events: all; }
+
+        .lightbox-close {
+            position: absolute;
+            top: 20px; right: 20px;
+            width: 36px; height: 36px;
+            background: rgba(255,255,255,0.15);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .lightbox-img {
+            width: 76%;
+            aspect-ratio: 1;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5rem;
+        }
+
+        .lightbox-label    { color: white; font-size: 0.95rem; font-weight: 700; margin-top: 20px; }
+        .lightbox-sublabel { color: rgba(255,255,255,0.45); font-size: 0.8rem; margin-top: 4px; }
+
+        /* ─── Page footer ─── */
+        .page-footer {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: rgba(255,255,255,0.22);
+            font-size: 0.74rem;
+        }
+
+        .green-dot {
+            width: 6px; height: 6px;
+            background: #10b981;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        /* ══════════════════════════════════
+           WORKOUTS TAB — sub-screen system
+        ══════════════════════════════════ */
+        #page-workouts { overflow: hidden; }
+
+        .screen {
+            position: absolute; inset: 0;
+            overflow-y: auto; -webkit-overflow-scrolling: touch;
+            background: var(--bg); display: none;
+        }
+        .screen.active { display: block; }
+        .screen::-webkit-scrollbar { display: none; }
+
+        .top-bar {
+            position: sticky; top: 0; z-index: 10;
+            background: var(--card); border-bottom: 1px solid var(--border);
+            padding: 14px 20px;
+            display: flex; align-items: center; gap: 12px;
+        }
+        .top-bar-title { font-size: 1.05rem; font-weight: 800; color: var(--text); letter-spacing: -0.02em; flex: 1; }
+        .top-bar-sub   { font-size: 0.72rem; color: var(--text-3); margin-top: 1px; }
+
+        .btn-icon {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: var(--bg); border: none; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; color: var(--text-2); transition: background 0.15s;
+        }
+        .btn-icon:active { background: var(--border); }
+
+        /* List */
+        .workout-list { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+
+        .client-section-label {
+            font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.08em; color: var(--text-3); padding: 4px 4px 8px;
+        }
+        .workout-row {
+            background: var(--card); border-radius: 16px;
+            padding: 14px 16px; display: flex; align-items: center; gap: 12px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer;
+            transition: transform 0.12s;
+        }
+        .workout-row:active { transform: scale(0.98); }
+        .workout-row-icon {
+            width: 42px; height: 42px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; flex-shrink: 0;
+        }
+        .workout-row-info { flex: 1; min-width: 0; }
+        .workout-row-name { font-size: 0.9rem; font-weight: 800; color: var(--text); }
+        .workout-row-meta { font-size: 0.72rem; color: var(--text-3); margin-top: 2px; }
+        .workout-row-badge {
+            font-size: 0.68rem; font-weight: 700; padding: 3px 8px;
+            border-radius: 8px; white-space: nowrap;
+        }
+        .badge-done  { background: #f1f5f9; color: #94a3b8; }
+        .badge-plan  { background: #e0f2fe; color: #0369a1; }
+        .badge-today { background: #fef3c7; color: #92400e; }
+
+        .wk-fab {
+            position: absolute; bottom: 20px; right: 20px;
+            width: 52px; height: 52px; border-radius: 16px;
+            background: var(--primary); border: none; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; color: white;
+            box-shadow: 0 4px 16px rgba(16,185,129,0.4);
+            transition: transform 0.15s;
+        }
+        .wk-fab:active { transform: scale(0.93); }
+
+        /* Builder */
+        .builder-meta {
+            display: flex; gap: 8px; padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            background: var(--card); position: relative;
+        }
+        .client-dropdown {
+            position: absolute; top: calc(100% + 4px); left: 16px;
+            background: var(--card); border-radius: 14px; z-index: 200;
+            min-width: 180px; overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.14);
+            border: 1px solid var(--border);
+        }
+        .client-dropdown-item {
+            padding: 12px 16px; font-size: 0.85rem; font-weight: 600;
+            color: var(--text); cursor: pointer; border-bottom: 1px solid var(--border);
+        }
+        .client-dropdown-item:last-child { border-bottom: none; }
+        .client-dropdown-item.active { color: var(--primary); }
+        .client-dropdown-item:active  { background: var(--bg); }
+        .meta-chip {
+            display: flex; align-items: center; gap: 6px;
+            background: var(--bg); border-radius: 10px;
+            padding: 7px 12px; font-size: 0.78rem; font-weight: 700; color: var(--text);
+            cursor: pointer; border: none; font-family: inherit; transition: background 0.15s;
+        }
+        .meta-chip:active { background: var(--border); }
+        .meta-chip-icon { font-size: 0.9rem; }
+
+        .exercise-cards { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+        .ex-card {
+            background: var(--card); border-radius: 18px;
+            box-shadow: 0 1px 6px rgba(0,0,0,0.07); overflow: hidden;
+        }
+        .ex-card-head { display: flex; align-items: center; gap: 10px; padding: 13px 16px 11px; }
+        .ex-num {
+            width: 24px; height: 24px; border-radius: 7px;
+            background: var(--primary-light); color: var(--primary-dark);
+            font-size: 0.72rem; font-weight: 800;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .ex-name { font-size: 0.9rem; font-weight: 800; color: var(--text); flex: 1; }
+        .ex-del {
+            background: none; border: none; cursor: pointer;
+            color: var(--text-3); font-size: 1rem; padding: 4px;
+            border-radius: 6px; transition: color 0.15s;
+        }
+        .ex-del:active { color: var(--danger); }
+        .ex-sets-row {
+            display: flex; align-items: center; gap: 6px;
+            padding: 0 16px 12px; flex-wrap: wrap;
+        }
+        .set-chip {
+            display: flex; flex-direction: column; align-items: center;
+            background: var(--bg); border-radius: 10px; padding: 6px 10px;
+            min-width: 44px; border: 1.5px solid var(--border); transition: border-color 0.15s;
+        }
+        .set-chip:focus-within { border-color: var(--primary); background: #f0fdf9; }
+        .set-chip-input {
+            width: 28px; border: none; background: none;
+            font-size: 0.88rem; font-weight: 800; color: var(--text);
+            text-align: center; padding: 0; font-family: inherit;
+            -moz-appearance: textfield;
+        }
+        .set-chip-input:focus { outline: none; }
+        .set-chip-input::-webkit-outer-spin-button,
+        .set-chip-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+        .set-chip-label { font-size: 0.58rem; color: var(--text-3); margin-top: 1px; font-weight: 600; }
+        .set-add-btn {
+            width: 36px; height: 52px; border-radius: 10px;
+            background: var(--primary-light); border: none; cursor: pointer;
+            color: var(--primary-dark); font-size: 1.1rem; font-weight: 700;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .ex-weight-row { display: flex; align-items: center; gap: 8px; padding: 0 16px 14px; }
+        .weight-label { font-size: 0.72rem; color: var(--text-3); font-weight: 600; }
+        .weight-input {
+            width: 72px; padding: 6px 10px;
+            border: 1.5px solid var(--border); border-radius: 10px;
+            font-size: 0.88rem; font-weight: 700; color: var(--text);
+            background: var(--bg); font-family: inherit; text-align: center;
+        }
+        .weight-input:focus { outline: none; border-color: var(--primary); }
+        .weight-unit { font-size: 0.72rem; color: var(--text-3); }
+        .ex-note-row { padding: 0 16px 14px; }
+        .ex-note-input {
+            width: 100%; padding: 8px 10px;
+            border: 1.5px solid var(--border); border-radius: 10px;
+            font-size: 0.78rem; color: var(--text); background: var(--bg);
+            font-family: inherit; resize: none;
+        }
+        .ex-note-input:focus { outline: none; border-color: var(--primary); }
+        .ex-note-input::placeholder { color: var(--text-3); }
+        .add-ex-btn {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            width: calc(100% - 32px); margin: 4px 16px 0; padding: 14px; border-radius: 14px;
+            background: var(--primary-light); border: 2px dashed var(--primary);
+            color: var(--primary-dark); font-size: 0.9rem; font-weight: 800;
+            cursor: pointer; font-family: inherit;
+            transition: background 0.15s, transform 0.12s;
+            letter-spacing: -0.01em;
+        }
+        .add-ex-btn:hover  { background: #bbf7d0; }
+        .add-ex-btn:active { background: #a7f3c8; transform: scale(0.98); }
+        .save-btn {
+            display: block; width: calc(100% - 32px); margin: 12px 16px 24px;
+            padding: 15px; border-radius: 16px;
+            background: var(--primary); border: none;
+            color: white; font-size: 0.95rem; font-weight: 800;
+            cursor: pointer; font-family: inherit;
+            box-shadow: 0 4px 14px rgba(16,185,129,0.3);
+        }
+
+        /* Library */
+        .search-wrap {
+            padding: 12px 16px; background: var(--card);
+            border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; z-index: 5;
+        }
+        .search-input {
+            width: 100%; padding: 10px 14px;
+            border: 1.5px solid var(--border); border-radius: 12px;
+            font-size: 0.88rem; color: var(--text); background: var(--bg);
+            font-family: inherit;
+        }
+        .search-input:focus { outline: none; border-color: var(--primary); }
+        .cats-scroll {
+            display: flex; gap: 8px; padding: 10px 16px;
+            overflow-x: auto; background: var(--card);
+            border-bottom: 1px solid var(--border);
+        }
+        .cats-scroll::-webkit-scrollbar { display: none; }
+        .cat-pill {
+            padding: 6px 14px; border-radius: 20px; white-space: nowrap;
+            font-size: 0.75rem; font-weight: 700; cursor: pointer;
+            background: var(--bg); color: var(--text-2);
+            border: 1.5px solid var(--border); transition: all 0.15s; flex-shrink: 0;
+        }
+        .cat-pill.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .ex-library { padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; }
+        .lib-item {
+            display: flex; align-items: center; gap: 12px;
+            background: var(--card); border-radius: 14px; padding: 13px 16px; cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: transform 0.1s;
+        }
+        .lib-item:active { transform: scale(0.98); }
+        .lib-item-icon {
+            width: 38px; height: 38px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; flex-shrink: 0;
+        }
+        .lib-item-info { flex: 1; }
+        .lib-item-name { font-size: 0.88rem; font-weight: 700; color: var(--text); }
+        .lib-item-cat  { font-size: 0.68rem; color: var(--text-3); margin-top: 2px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+        .lib-item-add  { color: var(--primary); font-size: 1.3rem; font-weight: 300; }
+
+        /* View */
+        .view-header-card {
+            margin: 12px 16px 0;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 18px; padding: 18px 20px; color: white;
+        }
+        .view-client-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+        .view-avatar {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: rgba(255,255,255,0.25);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.78rem; font-weight: 800;
+        }
+        .view-client-name  { font-size: 0.9rem; font-weight: 700; }
+        .view-workout-name { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; }
+        .view-meta-row { display: flex; gap: 12px; margin-top: 8px; font-size: 0.75rem; opacity: 0.85; flex-wrap: wrap; }
+        .view-ex-list { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+        .view-ex-card {
+            background: var(--card); border-radius: 16px; padding: 14px 16px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+        .view-ex-name { font-size: 0.9rem; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+        .view-sets-row { display: flex; gap: 6px; flex-wrap: wrap; }
+        .view-set-chip {
+            background: var(--bg); border-radius: 8px; padding: 5px 10px;
+            font-size: 0.78rem; font-weight: 700; color: var(--text-2);
+            border: 1.5px solid var(--border);
+        }
+        .view-weight { font-size: 0.72rem; color: var(--text-3); margin-top: 6px; font-weight: 600; }
+        .assign-btn {
+            display: block; width: calc(100% - 32px); margin: 12px 16px 24px;
+            padding: 14px; border-radius: 16px;
+            background: none; border: 1.5px solid var(--border);
+            color: var(--text-3); font-size: 0.88rem; font-weight: 700;
+            cursor: default; font-family: inherit;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ─── Phone ─── -->
+    <div class="phone-wrap">
+        <div class="pb pb-silent"></div>
+        <div class="pb pb-vol-up"></div>
+        <div class="pb pb-vol-dn"></div>
+        <div class="pb pb-power"></div>
+
+        <div class="phone-frame">
+            <div class="dynamic-island"></div>
+            <div class="home-ind"></div>
+
+            <div class="phone-screen">
+                <div class="app-root">
+
+                    <!-- ── Status bar ── -->
+                    <div class="status-bar">
+                        <span class="status-time">9:41</span>
+                        <div class="status-icons">
+                            <span>●●●</span>
+                            <span>WiFi</span>
+                            <span>▓</span>
+                        </div>
+                    </div>
+
+                    <!-- ── Pages ── -->
+                    <div class="pages-container">
+
+                        <!-- SCHEDULE -->
+                        <div class="page active" id="page-schedule">
+                            <div class="page-header">
+                                <div class="page-title-app">Расписание</div>
+                                <div class="page-subtitle-app">Апрель 2026</div>
+                            </div>
+
+                            <div class="week-strip-wrap">
+                                <div class="week-strip" id="week-strip"></div>
+                            </div>
+
+                            <div id="schedule-list"></div>
+                        </div>
+
+                        <!-- CLIENTS -->
+                        <div class="page" id="page-clients">
+                            <div class="page-header">
+                                <div class="page-title-app">Клиенты</div>
+                                <div class="page-subtitle-app" id="clients-count"></div>
+                            </div>
+
+                            <div style="padding:0 16px 4px;">
+                                <button onclick="alert('Добавление клиента — скоро')" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;background:linear-gradient(135deg,#10b981,#059669);border:none;border-radius:16px;cursor:pointer;color:white;font-size:0.9rem;font-weight:800;letter-spacing:-0.01em;box-shadow:0 4px 12px rgba(16,185,129,0.3);">
+                                    <span style="font-size:1.1rem;">＋</span> Добавить клиента
+                                </button>
+                            </div>
+
+                            <div class="clients-list" id="clients-list"></div>
+
+                            <!-- Client subpage -->
+                            <div class="subpage" id="client-subpage">
+                                <div class="subpage-header">
+                                    <button class="back-btn" onclick="closeClientProfile()">‹</button>
+                                    <div style="flex:1;"></div>
+                                </div>
+
+                                <div class="client-hero">
+                                    <div class="hero-avatar" id="sp-avatar"></div>
+                                    <div class="hero-info">
+                                        <div class="hero-name" id="sp-title" style="font-size:1.1rem;font-weight:800;color:var(--text);letter-spacing:-0.02em;margin-bottom:4px;"></div>
+                                        <div class="hero-contacts">
+                                            <span class="hero-contact-row">📞 +7 (999) 123-45-67</span>
+                                            <span class="hero-contact-row">🎂 15.06.1995 · 30 лет</span>
+                                        </div>
+                                    </div>
+                                    <button class="edit-btn" title="Редактировать клиента">✏️</button>
+                                </div>
+
+                                <div class="inner-tabs">
+                                    <button class="inner-tab active" onclick="switchTab('feed')">Заметки</button>
+                                    <button class="inner-tab"        onclick="switchTab('nutrition')">Питание</button>
+                                    <button class="inner-tab"        onclick="switchTab('workouts')">Тренировки</button>
+                                    <button class="inner-tab"        onclick="switchTab('profile')">Профиль</button>
+                                </div>
+
+                                <!-- Профиль -->
+                                <div class="tab-panel" id="tab-profile">
+                                    <div style="padding:16px 16px 4px;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-3);">Текущие параметры</div>
+                                    <div class="measures-list">
+                                        <div class="measure-row">
+                                            <span class="measure-name">Вес</span>
+                                            <span class="measure-val">82</span>
+                                            <span class="measure-unit">кг</span>
+                                            <span class="measure-delta delta-neg">−3 кг</span>
+                                        </div>
+                                        <div class="measure-row">
+                                            <span class="measure-name">Талия</span>
+                                            <span class="measure-val">88</span>
+                                            <span class="measure-unit">см</span>
+                                            <span class="measure-delta delta-neg">−4 см</span>
+                                        </div>
+                                        <div class="measure-row">
+                                            <span class="measure-name">Грудь</span>
+                                            <span class="measure-val">98</span>
+                                            <span class="measure-unit">см</span>
+                                            <span class="measure-delta delta-pos">+2 см</span>
+                                        </div>
+                                        <div class="measure-row">
+                                            <span class="measure-name">Бёдра</span>
+                                            <span class="measure-val">102</span>
+                                            <span class="measure-unit">см</span>
+                                            <span class="measure-delta delta-neg">−3 см</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="section" style="padding-bottom:16px;">
+                                        <div class="section-label">Цель</div>
+                                        <div class="card" style="padding:14px 16px;">
+                                            <div style="font-size:0.85rem;color:var(--text);line-height:1.55;">Снижение веса до 70 кг, улучшение рельефа. Ограничений по здоровью нет. Предпочитает силовые в первой половине дня.</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Лента заметок -->
+                                <div class="tab-panel active" id="tab-feed">
+                                    <div class="checkin-feed" id="checkin-feed"></div>
+                                </div>
+
+                                <!-- Питание -->
+                                <div class="tab-panel" id="tab-nutrition">
+                                    <div class="nutrition-feed" id="nutrition-feed"></div>
+                                </div>
+
+                                <!-- Тренировки -->
+                                <div class="tab-panel" id="tab-workouts">
+                                    <div style="text-align:center;padding:48px 24px;color:var(--text-3);font-size:0.85rem;">
+                                        <div style="font-size:2rem;margin-bottom:12px;">🏋️</div>
+                                        История тренировок появится здесь
+                                    </div>
+                                </div>
+                            </div><!-- /subpage -->
+                        </div>
+
+                        <!-- WORKOUTS -->
+                        <div class="page" id="page-workouts">
+
+                            <!-- Screen 1: Список тренировок -->
+                            <div class="screen active" id="screen-list">
+                                <div class="top-bar">
+                                    <div>
+                                        <div class="top-bar-title">Тренировки</div>
+                                        <div class="top-bar-sub">Апрель 2026</div>
+                                    </div>
+                                </div>
+                                <div class="workout-list" id="workout-list"></div>
+                                <button class="wk-fab" onclick="openBuilder(null)">＋</button>
+                            </div>
+
+                            <!-- Screen 2: Конструктор -->
+                            <div class="screen" id="screen-builder">
+                                <div class="top-bar">
+                                    <button class="btn-icon" onclick="goTo('screen-list')">‹</button>
+                                    <div class="top-bar-title">Новая тренировка</div>
+                                    <div style="width:36px;"></div>
+                                </div>
+                                <div class="builder-meta">
+                                    <button class="meta-chip" id="client-chip" onclick="toggleClientDropdown(event)">
+                                        <span class="meta-chip-icon">👤</span>
+                                        <span id="client-chip-text">Иван Петров</span>
+                                    </button>
+                                    <button class="meta-chip" id="date-chip" onclick="triggerDatePicker()">
+                                        <span class="meta-chip-icon">📅</span>
+                                        <span id="date-chip-text">9 апреля</span>
+                                    </button>
+                                    <button class="meta-chip">
+                                        <span class="meta-chip-icon">⏱</span> 10:00
+                                    </button>
+                                    <input type="date" id="date-picker-hidden" value="2026-04-09"
+                                        style="position:absolute;width:0;height:0;opacity:0;pointer-events:none;"
+                                        onchange="onDateChange(this.value)">
+                                </div>
+                                <div class="exercise-cards"></div>
+                                <button class="add-ex-btn" onclick="goTo('screen-library')">＋ Добавить упражнение</button>
+                                <button class="save-btn" onclick="saveWorkout()">Сохранить и назначить</button>
+                            </div>
+
+                            <!-- Screen 3: Библиотека -->
+                            <div class="screen" id="screen-library">
+                                <div class="top-bar">
+                                    <button class="btn-icon" onclick="goTo('screen-builder')">‹</button>
+                                    <div class="top-bar-title">Упражнения</div>
+                                </div>
+                                <div class="search-wrap">
+                                    <input class="search-input" type="text" placeholder="🔍 Поиск упражнения…" oninput="filterLibrary(this.value)">
+                                </div>
+                                <div class="cats-scroll">
+                                    <div class="cat-pill active" onclick="selectCat(this,'all')">Все</div>
+                                    <div class="cat-pill" onclick="selectCat(this,'chest')">Грудь</div>
+                                    <div class="cat-pill" onclick="selectCat(this,'legs')">Ноги</div>
+                                    <div class="cat-pill" onclick="selectCat(this,'back')">Спина</div>
+                                    <div class="cat-pill" onclick="selectCat(this,'shoulders')">Плечи</div>
+                                    <div class="cat-pill" onclick="selectCat(this,'arms')">Руки</div>
+                                    <div class="cat-pill" onclick="selectCat(this,'cardio')">Кардио</div>
+                                    <div class="cat-pill" onclick="selectCat(this,'core')">Пресс</div>
+                                </div>
+                                <div class="ex-library" id="ex-library"></div>
+                            </div>
+
+                            <!-- Screen 4: Просмотр -->
+                            <div class="screen" id="screen-view">
+                                <div class="top-bar">
+                                    <button class="btn-icon" onclick="goTo('screen-list')">‹</button>
+                                    <div class="top-bar-title">Тренировка</div>
+                                    <button class="btn-icon" onclick="openBuilder(currentWorkoutId)" title="Редактировать">✏️</button>
+                                </div>
+                                <div class="view-header-card">
+                                    <div class="view-client-row">
+                                        <div class="view-avatar">ИП</div>
+                                        <div class="view-client-name">Иван Петров</div>
+                                    </div>
+                                    <div class="view-workout-name">Силовая A</div>
+                                    <div class="view-meta-row">
+                                        <span>📅 Сегодня</span><span>⏱ 10:00</span><span>🏋️ 3 упр.</span>
+                                    </div>
+                                </div>
+                                <div class="view-ex-list"></div>
+                                <button class="assign-btn">✓ Назначено клиенту</button>
+                            </div>
+
+                        </div>
+
+                        <!-- SETTINGS -->
+                        <div class="page" id="page-settings">
+                            <div class="page-header">
+                                <div class="page-title-app">Настройки</div>
+                            </div>
+
+                            <div style="padding:16px;">
+                                <div class="card" style="padding:0;overflow:hidden;">
+                                    <div style="height:80px;background:linear-gradient(135deg,#10b981,#065f46);"></div>
+                                    <div style="display:flex;flex-direction:column;align-items:center;padding:0 20px 20px;margin-top:-36px;">
+                                        <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#667eea,#764ba2);display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight:800;color:white;border:3px solid white;box-shadow:0 4px 12px rgba(0,0,0,0.15);">АС</div>
+                                        <div style="font-size:1.1rem;font-weight:800;color:var(--text);margin-top:10px;letter-spacing:-0.02em;">Алексей Смирнов</div>
+                                        <div style="font-size:0.78rem;color:var(--text-3);margin-top:2px;">Персональный тренер</div>
+                                    </div>
+                                </div>
+
+                                <div class="card" style="margin-top:12px;overflow:hidden;">
+                                    <div style="display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border);">
+                                        <span style="font-size:1.1rem;">📞</span>
+                                        <div style="flex:1;">
+                                            <div style="font-size:0.7rem;color:var(--text-3);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">Телефон</div>
+                                            <div style="font-size:0.9rem;font-weight:700;color:var(--text);margin-top:2px;">+7 (999) 123-45-67</div>
+                                        </div>
+                                        <button onclick="" style="background:none;border:none;cursor:pointer;padding:4px 6px;color:var(--text-3);font-size:1rem;border-radius:8px;transition:background 0.15s;" onmousedown="this.style.background='var(--bg)'" onmouseup="this.style.background='none'">✏️</button>
+                                    </div>
+                                    <div style="display:flex;align-items:center;gap:12px;padding:14px 18px;">
+                                        <span style="font-size:1.1rem;">📧</span>
+                                        <div style="flex:1;">
+                                            <div style="font-size:0.7rem;color:var(--text-3);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">Email</div>
+                                            <div style="font-size:0.9rem;font-weight:700;color:var(--text);margin-top:2px;">a.smirnov@example.com</div>
+                                        </div>
+                                        <button onclick="" style="background:none;border:none;cursor:pointer;padding:4px 6px;color:var(--text-3);font-size:1rem;border-radius:8px;transition:background 0.15s;" onmousedown="this.style.background='var(--bg)'" onmouseup="this.style.background='none'">✏️</button>
+                                    </div>
+                                </div>
+
+                                <!-- Theme toggle -->
+                                <div style="margin-top:12px;">
+                                    <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-3);margin-bottom:8px;padding:0 4px;">Оформление</div>
+                                    <div style="display:flex;gap:10px;">
+                                        <button id="theme-light-btn" onclick="selectTheme('light')" style="flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 10px;background:var(--card);border:2px solid var(--primary);border-radius:16px;cursor:pointer;font-size:0.88rem;font-weight:700;color:var(--text);box-shadow:0 2px 8px rgba(16,185,129,0.12);">
+                                            ☀️ Светлая
+                                        </button>
+                                        <button id="theme-dark-btn" onclick="selectTheme('dark')" style="flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 10px;background:var(--card);border:2px solid var(--border);border-radius:16px;cursor:pointer;font-size:0.88rem;font-weight:700;color:var(--text-2);">
+                                            🌙 Тёмная
+                                        </button>
+                                    </div>
+                                    <div style="font-size:0.7rem;color:var(--text-3);text-align:center;margin-top:8px;padding:0 4px;">Тёмная тема · скоро</div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                    </div><!-- /pages-container -->
+
+                    <!-- ── Bottom nav ── -->
+                    <div class="bottom-nav">
+                        <button class="nav-item active" id="nav-schedule" onclick="showPage('schedule')">
+                            <span class="nav-icon">📅</span>
+                            <span class="nav-lbl">Расписание</span>
+                        </button>
+                        <button class="nav-item" id="nav-clients" onclick="showPage('clients')">
+                            <span class="nav-icon">👥</span>
+                            <span class="nav-lbl">Клиенты</span>
+                        </button>
+                        <button class="nav-item" id="nav-workouts" onclick="showPage('workouts')">
+                            <span class="nav-icon">🏋️</span>
+                            <span class="nav-lbl">Тренировки</span>
+                        </button>
+                        <button class="nav-item" id="nav-settings" onclick="showPage('settings')">
+                            <span class="nav-icon">⚙️</span>
+                            <span class="nav-lbl">Настройки</span>
+                        </button>
+                    </div>
+
+                    <!-- ── Nutrition bottom sheet ── -->
+                    <div class="sheet-overlay" id="sheet-overlay" onclick="closeSheet(event)">
+                        <div class="bottom-sheet" id="bottom-sheet">
+                            <div class="sheet-handle"></div>
+                            <div class="sheet-title" id="sheet-title">Отчёт по питанию</div>
+                            <div id="sheet-body"></div>
+                            <div style="height:20px;"></div>
+                        </div>
+                    </div>
+
+                    <!-- ── Photo lightbox ── -->
+                    <div class="photo-lightbox" id="photo-lightbox" onclick="closeLightbox()">
+                        <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+                        <div class="lightbox-img" id="lightbox-img"></div>
+                        <div class="lightbox-label" id="lightbox-label"></div>
+                        <div class="lightbox-sublabel" id="lightbox-sublabel"></div>
+                    </div>
+
+                </div><!-- /app-root -->
+            </div><!-- /phone-screen -->
+        </div><!-- /phone-frame -->
+    </div><!-- /phone-wrap -->
+
+
+    <script>
+        /* ─── Data ─── */
+        const TODAY = new Date(2026, 3, 7);
+
+        const scheduleData = {
+            '2026-4-7':  [
+                { time:'10:00', name:'Иван Петров',    type:'Силовая тренировка', status:'done',   grad:'linear-gradient(135deg,#667eea,#764ba2)' },
+                { time:'12:00', name:'Мария Сидорова', type:'Кардио',             status:'active', grad:'linear-gradient(135deg,#f093fb,#f5576c)' },
+                { time:'14:00', name:'Петр Иванов',    type:'Функциональная',     status:'plan',   grad:'linear-gradient(135deg,#4facfe,#00f2fe)' },
+            ],
+            '2026-4-8':  [
+                { time:'09:00', name:'Анна Волкова',   type:'Йога',               status:'plan',   grad:'linear-gradient(135deg,#43e97b,#38f9d7)' },
+                { time:'11:00', name:'Иван Петров',    type:'Кардио',             status:'plan',   grad:'linear-gradient(135deg,#667eea,#764ba2)' },
+                { time:'15:00', name:'Мария Сидорова', type:'Силовая тренировка', status:'plan',   grad:'linear-gradient(135deg,#f093fb,#f5576c)' },
+            ],
+            '2026-4-9':  [
+                { time:'10:00', name:'Анна Волкова',   type:'Йога',               status:'plan',   grad:'linear-gradient(135deg,#43e97b,#38f9d7)' },
+                { time:'12:00', name:'Иван Петров',    type:'Функциональная',     status:'plan',   grad:'linear-gradient(135deg,#667eea,#764ba2)' },
+            ],
+            '2026-4-11': [
+                { time:'11:00', name:'Иван Петров',    type:'Силовая тренировка', status:'plan',   grad:'linear-gradient(135deg,#667eea,#764ba2)' },
+                { time:'14:00', name:'Мария Сидорова', type:'Кардио',             status:'plan',   grad:'linear-gradient(135deg,#f093fb,#f5576c)' },
+            ],
+            '2026-4-12': [
+                { time:'09:00', name:'Мария Сидорова', type:'Силовая тренировка', status:'plan',   grad:'linear-gradient(135deg,#f093fb,#f5576c)' },
+                { time:'11:00', name:'Петр Иванов',    type:'Йога',               status:'plan',   grad:'linear-gradient(135deg,#4facfe,#00f2fe)' },
+            ],
+        };
+
+        const eventDaySet = new Set(Object.keys(scheduleData));
+
+        const clients = [
+            { initials:'ИП', name:'Иван Петров',    age:'36 лет',  meta:'Следующая: сегодня 14:00', badge:'-3 кг', badgeClass:'badge-neg', grad:'linear-gradient(135deg,#667eea,#764ba2)' },
+            { initials:'МС', name:'Мария Сидорова', age:'32 года', meta:'Следующая: сегодня 12:00', badge:'-5 кг', badgeClass:'badge-neg', grad:'linear-gradient(135deg,#f093fb,#f5576c)' },
+            { initials:'ПИ', name:'Петр Иванов',    age:'25 лет',  meta:'Следующая: сегодня 14:00', badge:'+2 кг', badgeClass:'badge-pos', grad:'linear-gradient(135deg,#4facfe,#00f2fe)' },
+            { initials:'АВ', name:'Анна Волкова',   age:'29 лет',  meta:'Следующая: завтра 09:00',  badge:'-1 кг', badgeClass:'badge-neg', grad:'linear-gradient(135deg,#43e97b,#38f9d7)' },
+        ];
+
+        /* ─────────────────────────────────────
+           ЧЕКИНЫ — 4 записи, каждые ~2 недели
+           norm = нормы, установленные тренером
+        ───────────────────────────────────── */
+        const checkinData = [
+            {
+                date: '5 апреля 2026', key: '2026-04-05',
+                periodStart: '2026-03-23', periodEnd: '2026-04-05',
+                norm: { kcal:1900, prot:150, fat:62, carb:200 },
+                photos: [
+                    { grad:'linear-gradient(135deg,#667eea,#764ba2)', label:'Фронт',     emoji:'🏋️' },
+                    { grad:'linear-gradient(135deg,#f093fb,#f5576c)', label:'Профиль',   emoji:'🤸' },
+                    { grad:'linear-gradient(135deg,#4facfe,#00f2fe)', label:'Спина',     emoji:'💪' },
+                    { grad:'linear-gradient(135deg,#43e97b,#38f9d7)', label:'FatSecret', emoji:'📊' },
+                ],
+                notes: [
+                    { date:'1 апр', text:'Отличная динамика. Добавим суперсеты в следующем блоке.' },
+                    { date:'5 апр', text:'Белка чуть мало — целевой показатель 150 г/день.' },
+                ],
+            },
+            {
+                date: '22 марта 2026', key: '2026-03-22',
+                periodStart: '2026-03-08', periodEnd: '2026-03-21',
+                norm: { kcal:2000, prot:148, fat:65, carb:210 },
+                photos: [
+                    { grad:'linear-gradient(135deg,#fa709a,#fee140)', label:'Фронт',     emoji:'🧘' },
+                    { grad:'linear-gradient(135deg,#a18cd1,#fbc2eb)', label:'Профиль',   emoji:'🏃' },
+                    { grad:'linear-gradient(135deg,#ffecd2,#fcb69f)', label:'Спина',     emoji:'🤾' },
+                    { grad:'linear-gradient(135deg,#a1c4fd,#c2e9fb)', label:'FatSecret', emoji:'📋' },
+                ],
+                notes: [
+                    { date:'22 мар', text:'Калорийность немного превышена. Пересмотреть ужины.' },
+                ],
+            },
+            {
+                date: '8 марта 2026', key: '2026-03-08',
+                periodStart: '2026-02-22', periodEnd: '2026-03-07',
+                norm: { kcal:2100, prot:145, fat:68, carb:220 },
+                photos: [
+                    { grad:'linear-gradient(135deg,#0fd850,#f9f047)', label:'Фронт',     emoji:'💃' },
+                    { grad:'linear-gradient(135deg,#30cfd0,#330867)', label:'Профиль',   emoji:'🏊' },
+                    { grad:'linear-gradient(135deg,#f77062,#fe5196)', label:'Спина',     emoji:'🤼' },
+                    { grad:'linear-gradient(135deg,#c3cfe2,#c3cfe2)', label:'FatSecret', emoji:'📈' },
+                ],
+                notes: [
+                    { date:'8 мар',  text:'Хороший старт. Белок держим на уровне нормы.' },
+                    { date:'11 мар', text:'Добавляем кардио дважды в неделю по 30 минут.' },
+                ],
+            },
+            {
+                date: '22 февраля 2026', key: '2026-02-22',
+                periodStart: '2026-02-08', periodEnd: '2026-02-21',
+                norm: { kcal:2200, prot:140, fat:72, carb:230 },
+                photos: [
+                    { grad:'linear-gradient(135deg,#667eea,#764ba2)', label:'Фронт',     emoji:'🏋️' },
+                    { grad:'linear-gradient(135deg,#43e97b,#38f9d7)', label:'Профиль',   emoji:'🤸' },
+                    { grad:'linear-gradient(135deg,#4facfe,#00f2fe)', label:'Спина',     emoji:'💪' },
+                    { grad:'linear-gradient(135deg,#f093fb,#f5576c)', label:'FatSecret', emoji:'📊' },
+                ],
+                notes: [
+                    { date:'22 фев', text:'Старт работы. Устанавливаем базовые привычки питания.' },
+                ],
+            },
+        ];
+
+        /* ─────────────────────────────────────
+           ЕЖЕДНЕВНЫЕ ДАННЫЕ ПИТАНИЯ (от клиента)
+           showInFeed: true  → отображается во вкладке "Питание"
+           showInFeed: false → только для "Отчёт по питанию"
+           total — итог дня (фактические данные клиента)
+        ───────────────────────────────────── */
+        const dailyNutrition = [
+            // ── Текущие дни (апрель, до чекина) ──────────────────────
+            { key:'2026-04-07', date:'Вт, 7 апреля',  showInFeed:true,
+              total:{kcal:1860,prot:145,fat:61,carb:188},
+              meals:[
+                {name:'Завтрак', icon:'🌅', kcal:410, grad:'linear-gradient(135deg,#ffecd2,#fcb69f)', emoji:'🥣', hasPhoto:true},
+                {name:'Обед',    icon:'☀️', kcal:650, grad:'linear-gradient(135deg,#a1c4fd,#c2e9fb)', emoji:'🍗', hasPhoto:true},
+                {name:'Ужин',   icon:'🌙', kcal:520, grad:'linear-gradient(135deg,#d4fc79,#96e6a1)', emoji:'🥗', hasPhoto:true},
+                {name:'Перекус', icon:'🍎', kcal:280, grad:'linear-gradient(135deg,#f093fb,#f5576c)', emoji:'🍌', hasPhoto:true},
+              ]},
+            { key:'2026-04-06', date:'Пн, 6 апреля',  showInFeed:true,
+              total:{kcal:2050,prot:130,fat:72,carb:215},
+              meals:[
+                {name:'Завтрак', icon:'🌅', kcal:480, grad:'linear-gradient(135deg,#ffecd2,#fcb69f)', emoji:'🥞', hasPhoto:true},
+                {name:'Обед',    icon:'☀️', kcal:720, grad:'linear-gradient(135deg,#a1c4fd,#c2e9fb)', emoji:'🍝', hasPhoto:true},
+                {name:'Ужин',   icon:'🌙', kcal:610, grad:'linear-gradient(135deg,#d4fc79,#96e6a1)', emoji:'🥩', hasPhoto:true},
+                {name:'Перекус', icon:'🍎', kcal:240, grad:'',                                         emoji:'',   hasPhoto:false},
+              ]},
+            // ── Период чекина 1: 23 мар — 5 апр ─────────────────────
+            { key:'2026-04-05', date:'Вс, 5 апреля',  showInFeed:true,
+              total:{kcal:1850,prot:142,fat:58,carb:190},
+              meals:[
+                {name:'Завтрак', icon:'🌅', kcal:390, grad:'linear-gradient(135deg,#ffecd2,#fcb69f)', emoji:'🍳', hasPhoto:true},
+                {name:'Обед',    icon:'☀️', kcal:680, grad:'linear-gradient(135deg,#a1c4fd,#c2e9fb)', emoji:'🍲', hasPhoto:true},
+                {name:'Ужин',   icon:'🌙', kcal:500, grad:'linear-gradient(135deg,#d4fc79,#96e6a1)', emoji:'🥦', hasPhoto:false},
+                {name:'Перекус', icon:'🍎', kcal:280, grad:'linear-gradient(135deg,#f093fb,#f5576c)', emoji:'🍎', hasPhoto:true},
+              ]},
+            { key:'2026-04-04', date:'Сб, 4 апреля',  showInFeed:true,
+              total:{kcal:1720,prot:138,fat:55,carb:175},
+              meals:[
+                {name:'Завтрак', icon:'🌅', kcal:350, grad:'linear-gradient(135deg,#ffecd2,#fcb69f)', emoji:'🥐', hasPhoto:true},
+                {name:'Обед',    icon:'☀️', kcal:590, grad:'linear-gradient(135deg,#a1c4fd,#c2e9fb)', emoji:'🍱', hasPhoto:true},
+                {name:'Ужин',   icon:'🌙', kcal:480, grad:'linear-gradient(135deg,#d4fc79,#96e6a1)', emoji:'🐟', hasPhoto:true},
+                {name:'Перекус', icon:'🍎', kcal:300, grad:'linear-gradient(135deg,#f093fb,#f5576c)', emoji:'🥜', hasPhoto:false},
+              ]},
+            { key:'2026-04-03', date:'Пт, 3 апреля',  showInFeed:true,
+              total:{kcal:2210,prot:122,fat:74,carb:232},
+              meals:[
+                {name:'Завтрак', icon:'🌅', kcal:520, grad:'linear-gradient(135deg,#ffecd2,#fcb69f)', emoji:'🥓', hasPhoto:true},
+                {name:'Обед',    icon:'☀️', kcal:780, grad:'linear-gradient(135deg,#a1c4fd,#c2e9fb)', emoji:'🍔', hasPhoto:true},
+                {name:'Ужин',   icon:'🌙', kcal:620, grad:'linear-gradient(135deg,#d4fc79,#96e6a1)', emoji:'🥘', hasPhoto:true},
+                {name:'Перекус', icon:'🍎', kcal:290, grad:'linear-gradient(135deg,#f093fb,#f5576c)', emoji:'🍫', hasPhoto:true},
+              ]},
+            { key:'2026-04-02', date:'Чт, 2 апреля',  showInFeed:true,
+              total:{kcal:1900,prot:148,fat:61,carb:198},
+              meals:[
+                {name:'Завтрак', icon:'🌅', kcal:410, grad:'linear-gradient(135deg,#ffecd2,#fcb69f)', emoji:'🥗', hasPhoto:true},
+                {name:'Обед',    icon:'☀️', kcal:670, grad:'linear-gradient(135deg,#a1c4fd,#c2e9fb)', emoji:'🍗', hasPhoto:false},
+                {name:'Ужин',   icon:'🌙', kcal:540, grad:'linear-gradient(135deg,#d4fc79,#96e6a1)', emoji:'🥩', hasPhoto:true},
+                {name:'Перекус', icon:'🍎', kcal:280, grad:'linear-gradient(135deg,#f093fb,#f5576c)', emoji:'🍊', hasPhoto:true},
+              ]},
+            { key:'2026-04-01', date:'Ср, 1 апреля',  showInFeed:true,
+              total:{kcal:2050,prot:130,fat:70,carb:215},
+              meals:[
+                {name:'Завтрак', icon:'🌅', kcal:460, grad:'linear-gradient(135deg,#ffecd2,#fcb69f)', emoji:'🍞', hasPhoto:true},
+                {name:'Обед',    icon:'☀️', kcal:720, grad:'linear-gradient(135deg,#a1c4fd,#c2e9fb)', emoji:'🍜', hasPhoto:true},
+                {name:'Ужин',   icon:'🌙', kcal:580, grad:'linear-gradient(135deg,#d4fc79,#96e6a1)', emoji:'🥗', hasPhoto:true},
+                {name:'Перекус', icon:'🍎', kcal:290, grad:'',                                         emoji:'',   hasPhoto:false},
+              ]},
+            { key:'2026-03-31', date:'Пн, 31 марта', showInFeed:true,
+              total:{kcal:1780,prot:152,fat:54,carb:180},
+              meals:[
+                {name:'Завтрак', icon:'🌅', kcal:380, grad:'linear-gradient(135deg,#ffecd2,#fcb69f)', emoji:'🥣', hasPhoto:true},
+                {name:'Обед',    icon:'☀️', kcal:640, grad:'linear-gradient(135deg,#a1c4fd,#c2e9fb)', emoji:'🍲', hasPhoto:true},
+                {name:'Ужин',   icon:'🌙', kcal:480, grad:'linear-gradient(135deg,#d4fc79,#96e6a1)', emoji:'🐟', hasPhoto:true},
+                {name:'Перекус', icon:'🍎', kcal:280, grad:'linear-gradient(135deg,#f093fb,#f5576c)', emoji:'🍎', hasPhoto:true},
+              ]},
+            { key:'2026-03-30', date:'Вс, 30 марта', showInFeed:true,
+              total:{kcal:2260,prot:116,fat:79,carb:238},
+              meals:[
+                {name:'Завтрак', icon:'🌅', kcal:550, grad:'linear-gradient(135deg,#ffecd2,#fcb69f)', emoji:'🥞', hasPhoto:true},
+                {name:'Обед',    icon:'☀️', kcal:820, grad:'linear-gradient(135deg,#a1c4fd,#c2e9fb)', emoji:'🍕', hasPhoto:true},
+                {name:'Ужин',   icon:'🌙', kcal:610, grad:'linear-gradient(135deg,#d4fc79,#96e6a1)', emoji:'🥩', hasPhoto:true},
+                {name:'Перекус', icon:'🍎', kcal:280, grad:'linear-gradient(135deg,#f093fb,#f5576c)', emoji:'🍰', hasPhoto:true},
+              ]},
+            { key:'2026-03-29', date:'Сб, 29 марта', showInFeed:true,
+              total:{kcal:1950,prot:145,fat:63,carb:200},
+              meals:[
+                {name:'Завтрак', icon:'🌅', kcal:420, grad:'linear-gradient(135deg,#ffecd2,#fcb69f)', emoji:'🍳', hasPhoto:true},
+                {name:'Обед',    icon:'☀️', kcal:690, grad:'linear-gradient(135deg,#a1c4fd,#c2e9fb)', emoji:'🍗', hasPhoto:true},
+                {name:'Ужин',   icon:'🌙', kcal:550, grad:'linear-gradient(135deg,#d4fc79,#96e6a1)', emoji:'🥦', hasPhoto:false},
+                {name:'Перекус', icon:'🍎', kcal:290, grad:'linear-gradient(135deg,#f093fb,#f5576c)', emoji:'🥜', hasPhoto:true},
+              ]},
+            { key:'2026-03-28', date:'Пт, 28 марта', showInFeed:true,
+              total:{kcal:1840,prot:143,fat:59,carb:192},
+              meals:[
+                {name:'Завтрак', icon:'🌅', kcal:400, grad:'linear-gradient(135deg,#ffecd2,#fcb69f)', emoji:'🥗', hasPhoto:true},
+                {name:'Обед',    icon:'☀️', kcal:650, grad:'linear-gradient(135deg,#a1c4fd,#c2e9fb)', emoji:'🍲', hasPhoto:true},
+                {name:'Ужин',   icon:'🌙', kcal:510, grad:'linear-gradient(135deg,#d4fc79,#96e6a1)', emoji:'🐟', hasPhoto:true},
+                {name:'Перекус', icon:'🍎', kcal:280, grad:'linear-gradient(135deg,#f093fb,#f5576c)', emoji:'🍊', hasPhoto:false},
+              ]},
+            { key:'2026-03-27', date:'Чт, 27 марта', showInFeed:true,
+              total:{kcal:1690,prot:136,fat:54,carb:173},
+              meals:[
+                {name:'Завтрак', icon:'🌅', kcal:350, grad:'linear-gradient(135deg,#ffecd2,#fcb69f)', emoji:'🥐', hasPhoto:true},
+                {name:'Обед',    icon:'☀️', kcal:600, grad:'linear-gradient(135deg,#a1c4fd,#c2e9fb)', emoji:'🍱', hasPhoto:true},
+                {name:'Ужин',   icon:'🌙', kcal:460, grad:'linear-gradient(135deg,#d4fc79,#96e6a1)', emoji:'🥘', hasPhoto:false},
+                {name:'Перекус', icon:'🍎', kcal:280, grad:'linear-gradient(135deg,#f093fb,#f5576c)', emoji:'🍌', hasPhoto:true},
+              ]},
+            { key:'2026-03-26', date:'Ср, 26 марта', showInFeed:true,
+              total:{kcal:2180,prot:125,fat:72,carb:229},
+              meals:[
+                {name:'Завтрак', icon:'🌅', kcal:510, grad:'linear-gradient(135deg,#ffecd2,#fcb69f)', emoji:'🥓', hasPhoto:true},
+                {name:'Обед',    icon:'☀️', kcal:770, grad:'linear-gradient(135deg,#a1c4fd,#c2e9fb)', emoji:'🍔', hasPhoto:true},
+                {name:'Ужин',   icon:'🌙', kcal:610, grad:'linear-gradient(135deg,#d4fc79,#96e6a1)', emoji:'🥩', hasPhoto:true},
+                {name:'Перекус', icon:'🍎', kcal:290, grad:'linear-gradient(135deg,#f093fb,#f5576c)', emoji:'🍫', hasPhoto:false},
+              ]},
+            { key:'2026-03-25', date:'Вт, 25 марта', showInFeed:true,
+              total:{kcal:1900,prot:149,fat:62,carb:196},
+              meals:[
+                {name:'Завтрак', icon:'🌅', kcal:410, grad:'linear-gradient(135deg,#ffecd2,#fcb69f)', emoji:'🥣', hasPhoto:true},
+                {name:'Обед',    icon:'☀️', kcal:670, grad:'linear-gradient(135deg,#a1c4fd,#c2e9fb)', emoji:'🍗', hasPhoto:true},
+                {name:'Ужин',   icon:'🌙', kcal:530, grad:'linear-gradient(135deg,#d4fc79,#96e6a1)', emoji:'🥗', hasPhoto:true},
+                {name:'Перекус', icon:'🍎', kcal:290, grad:'linear-gradient(135deg,#f093fb,#f5576c)', emoji:'🍎', hasPhoto:true},
+              ]},
+            { key:'2026-03-24', date:'Пн, 24 марта', showInFeed:true,
+              total:{kcal:1820,prot:151,fat:58,carb:184},
+              meals:[
+                {name:'Завтрак', icon:'🌅', kcal:390, grad:'linear-gradient(135deg,#ffecd2,#fcb69f)', emoji:'🍞', hasPhoto:false},
+                {name:'Обед',    icon:'☀️', kcal:650, grad:'linear-gradient(135deg,#a1c4fd,#c2e9fb)', emoji:'🍜', hasPhoto:true},
+                {name:'Ужин',   icon:'🌙', kcal:510, grad:'linear-gradient(135deg,#d4fc79,#96e6a1)', emoji:'🐟', hasPhoto:true},
+                {name:'Перекус', icon:'🍎', kcal:270, grad:'linear-gradient(135deg,#f093fb,#f5576c)', emoji:'🥜', hasPhoto:true},
+              ]},
+            { key:'2026-03-23', date:'Вс, 23 марта', showInFeed:true,
+              total:{kcal:1950,prot:147,fat:63,carb:201},
+              meals:[
+                {name:'Завтрак', icon:'🌅', kcal:420, grad:'linear-gradient(135deg,#ffecd2,#fcb69f)', emoji:'🥗', hasPhoto:true},
+                {name:'Обед',    icon:'☀️', kcal:700, grad:'linear-gradient(135deg,#a1c4fd,#c2e9fb)', emoji:'🍲', hasPhoto:true},
+                {name:'Ужин',   icon:'🌙', kcal:540, grad:'linear-gradient(135deg,#d4fc79,#96e6a1)', emoji:'🥦', hasPhoto:true},
+                {name:'Перекус', icon:'🍎', kcal:290, grad:'linear-gradient(135deg,#f093fb,#f5576c)', emoji:'🍊', hasPhoto:false},
+              ]},
+
+            // ── Период чекина 2: 8 мар — 21 мар (только для отчёта) ──
+            { key:'2026-03-21', date:'21 мар', showInFeed:false, total:{kcal:1720,prot:155,fat:52,carb:175}, meals:[] },
+            { key:'2026-03-20', date:'20 мар', showInFeed:false, total:{kcal:2150,prot:121,fat:76,carb:226}, meals:[] },
+            { key:'2026-03-19', date:'19 мар', showInFeed:false, total:{kcal:1880,prot:148,fat:60,carb:192}, meals:[] },
+            { key:'2026-03-18', date:'18 мар', showInFeed:false, total:{kcal:1650,prot:139,fat:51,carb:168}, meals:[] },
+            { key:'2026-03-17', date:'17 мар', showInFeed:false, total:{kcal:2410,prot:107,fat:86,carb:254}, meals:[] },
+            { key:'2026-03-16', date:'16 мар', showInFeed:false, total:{kcal:1900,prot:151,fat:62,carb:195}, meals:[] },
+            { key:'2026-03-15', date:'15 мар', showInFeed:false, total:{kcal:1810,prot:144,fat:57,carb:183}, meals:[] },
+            { key:'2026-03-14', date:'14 мар', showInFeed:false, total:{kcal:1950,prot:146,fat:63,carb:200}, meals:[] },
+            { key:'2026-03-13', date:'13 мар', showInFeed:false, total:{kcal:2080,prot:132,fat:68,carb:218}, meals:[] },
+            { key:'2026-03-12', date:'12 мар', showInFeed:false, total:{kcal:1750,prot:143,fat:55,carb:178}, meals:[] },
+            { key:'2026-03-11', date:'11 мар', showInFeed:false, total:{kcal:2300,prot:114,fat:81,carb:247}, meals:[] },
+            { key:'2026-03-10', date:'10 мар', showInFeed:false, total:{kcal:1900,prot:147,fat:60,carb:195}, meals:[] },
+            { key:'2026-03-09', date:'9 мар',  showInFeed:false, total:{kcal:1820,prot:150,fat:58,carb:185}, meals:[] },
+            { key:'2026-03-08', date:'8 мар',  showInFeed:false, total:{kcal:1750,prot:143,fat:55,carb:178}, meals:[] },
+
+            // ── Период чекина 3: 22 фев — 7 мар (только для отчёта) ──
+            { key:'2026-03-07', date:'7 мар',   showInFeed:false, total:{kcal:2100,prot:128,fat:74,carb:220}, meals:[] },
+            { key:'2026-03-06', date:'6 мар',   showInFeed:false, total:{kcal:1680,prot:140,fat:52,carb:172}, meals:[] },
+            { key:'2026-03-05', date:'5 мар',   showInFeed:false, total:{kcal:2330,prot:112,fat:82,carb:249}, meals:[] },
+            { key:'2026-03-04', date:'4 мар',   showInFeed:false, total:{kcal:1950,prot:147,fat:63,carb:200}, meals:[] },
+            { key:'2026-03-03', date:'3 мар',   showInFeed:false, total:{kcal:1850,prot:152,fat:58,carb:188}, meals:[] },
+            { key:'2026-03-02', date:'2 мар',   showInFeed:false, total:{kcal:2080,prot:131,fat:69,carb:219}, meals:[] },
+            { key:'2026-03-01', date:'1 мар',   showInFeed:false, total:{kcal:1780,prot:143,fat:56,carb:180}, meals:[] },
+            { key:'2026-02-28', date:'28 фев',  showInFeed:false, total:{kcal:2260,prot:116,fat:79,carb:238}, meals:[] },
+            { key:'2026-02-27', date:'27 фев',  showInFeed:false, total:{kcal:1950,prot:148,fat:62,carb:200}, meals:[] },
+            { key:'2026-02-26', date:'26 фев',  showInFeed:false, total:{kcal:1850,prot:146,fat:59,carb:190}, meals:[] },
+            { key:'2026-02-25', date:'25 фев',  showInFeed:false, total:{kcal:2180,prot:123,fat:74,carb:230}, meals:[] },
+            { key:'2026-02-24', date:'24 фев',  showInFeed:false, total:{kcal:1920,prot:149,fat:62,carb:197}, meals:[] },
+            { key:'2026-02-23', date:'23 фев',  showInFeed:false, total:{kcal:1800,prot:141,fat:57,carb:183}, meals:[] },
+            { key:'2026-02-22', date:'22 фев',  showInFeed:false, total:{kcal:1850,prot:145,fat:59,carb:190}, meals:[] },
+
+            // ── Период чекина 4: 8 фев — 21 фев (только для отчёта) ──
+            { key:'2026-02-21', date:'21 фев',  showInFeed:false, total:{kcal:2200,prot:128,fat:74,carb:232}, meals:[] },
+            { key:'2026-02-20', date:'20 фев',  showInFeed:false, total:{kcal:1900,prot:136,fat:62,carb:200}, meals:[] },
+            { key:'2026-02-19', date:'19 фев',  showInFeed:false, total:{kcal:2350,prot:110,fat:84,carb:252}, meals:[] },
+            { key:'2026-02-18', date:'18 фев',  showInFeed:false, total:{kcal:2000,prot:138,fat:65,carb:210}, meals:[] },
+            { key:'2026-02-17', date:'17 фев',  showInFeed:false, total:{kcal:1800,prot:132,fat:58,carb:186}, meals:[] },
+            { key:'2026-02-16', date:'16 фев',  showInFeed:false, total:{kcal:2100,prot:125,fat:72,carb:222}, meals:[] },
+            { key:'2026-02-15', date:'15 фев',  showInFeed:false, total:{kcal:1950,prot:140,fat:63,carb:200}, meals:[] },
+            { key:'2026-02-14', date:'14 фев',  showInFeed:false, total:{kcal:2400,prot:108,fat:85,carb:258}, meals:[] },
+            { key:'2026-02-13', date:'13 фев',  showInFeed:false, total:{kcal:1900,prot:136,fat:62,carb:198}, meals:[] },
+            { key:'2026-02-12', date:'12 фев',  showInFeed:false, total:{kcal:1850,prot:134,fat:60,carb:192}, meals:[] },
+            { key:'2026-02-11', date:'11 фев',  showInFeed:false, total:{kcal:2200,prot:120,fat:75,carb:235}, meals:[] },
+            { key:'2026-02-10', date:'10 фев',  showInFeed:false, total:{kcal:2050,prot:133,fat:68,carb:215}, meals:[] },
+            { key:'2026-02-09', date:'9 фев',   showInFeed:false, total:{kcal:1900,prot:136,fat:62,carb:198}, meals:[] },
+            { key:'2026-02-08', date:'8 фев',   showInFeed:false, total:{kcal:1850,prot:132,fat:60,carb:192}, meals:[] },
+        ];
+
+        /* Индекс для быстрого поиска по ключу */
+        const dailyByKey = {};
+        dailyNutrition.forEach(d => { dailyByKey[d.key] = d; });
+
+        /* ─── Navigation ─── */
+        function showPage(name) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById('page-' + name).classList.add('active');
+            document.getElementById('nav-' + name).classList.add('active');
+            if (name === 'workouts') goTo('screen-list');
+        }
+
+        /* ─── Schedule ─── */
+        let selectedDay = TODAY.getDate();
+
+        function buildWeekStrip() {
+            const strip = document.getElementById('week-strip');
+            strip.innerHTML = '';
+            const dayLabels = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+            const weekStart = new Date(2026, 3, 6);
+
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(weekStart);
+                d.setDate(weekStart.getDate() + i);
+                const dayNum  = d.getDate();
+                const key     = `${d.getFullYear()}-${d.getMonth()+1}-${dayNum}`;
+                const isToday = (dayNum === TODAY.getDate());
+                const hasEvts = eventDaySet.has(key);
+
+                const el = document.createElement('div');
+                el.className = 'week-day' +
+                    (hasEvts            ? ' has-events' : '') +
+                    (isToday            ? ' today'      : '') +
+                    (dayNum === selectedDay ? ' selected' : '');
+                el.innerHTML = `<span class="wday-label">${dayLabels[d.getDay()]}</span>
+                                <span class="wday-num">${dayNum}</span>`;
+                el.onclick = () => selectDay(dayNum, d.getMonth()+1, d.getFullYear());
+                strip.appendChild(el);
+            }
+        }
+
+        function selectDay(day, month, year) {
+            selectedDay = day;
+            buildWeekStrip();
+            renderSchedule(day, month, year);
+        }
+
+        function renderSchedule(day, month, year) {
+            const key  = `${year}-${month}-${day}`;
+            const list = scheduleData[key] || [];
+            const container = document.getElementById('schedule-list');
+
+            const months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+            const isToday = (day === TODAY.getDate() && month === TODAY.getMonth()+1 && year === TODAY.getFullYear());
+            const dateStr = isToday ? `Сегодня, ${day} ${months[month-1]}` : `${day} ${months[month-1]}`;
+
+            let html = `<div class="schedule-day-title">${dateStr}</div>`;
+
+            if (!list.length) {
+                html += `<div class="empty-day"><span class="empty-day-icon">📭</span>Тренировок нет</div>`;
+            } else {
+                list.forEach(s => {
+                    const label    = { done:'Завершено', active:'Идёт', plan:'Запланировано' }[s.status];
+                    const cls      = `status-${s.status}`;
+                    const init     = s.name.split(' ').map(w => w[0]).join('').slice(0,2);
+                    const clientIdx = clients.findIndex(c => c.name === s.name);
+                    const clickAttr = clientIdx >= 0
+                        ? `onclick="openClientFromSchedule(${clientIdx})" style="cursor:pointer;"`
+                        : '';
+                    html += `
+                    <div class="session-card" ${clickAttr}>
+                        <div class="session-time">${s.time}</div>
+                        <div class="session-avatar" style="background:${s.grad}">${init}</div>
+                        <div class="session-info">
+                            <div class="session-name">${s.name}</div>
+                        </div>
+                        <div class="session-status ${cls}">${label}</div>
+                    </div>`;
+                });
+            }
+
+            html += '<div style="height:16px;"></div>';
+            container.innerHTML = html;
+        }
+
+        /* ─── Clients ─── */
+        function buildClientsList() {
+            document.getElementById('clients-count').textContent = `${clients.length} клиента`;
+            document.getElementById('clients-list').innerHTML = clients.map((c, i) => `
+                <div class="client-row" onclick="openClientProfile(${i})">
+                    <div class="client-avatar" style="background:${c.grad}">${c.initials}</div>
+                    <div class="client-info">
+                        <div class="client-name">${c.name}</div>
+                        <div class="client-age">${c.age}</div>
+                    </div>
+                    <div class="client-arrow">›</div>
+                </div>
+            `).join('');
+        }
+
+        function openClientFromSchedule(idx) {
+            showPage('clients');
+            openClientProfile(idx, 'workouts');
+        }
+
+        function openClientProfile(idx, tab = 'feed') {
+            const c = clients[idx];
+            document.getElementById('sp-title').textContent = c.name;
+            const av = document.getElementById('sp-avatar');
+            av.textContent = c.initials;
+            av.style.background = c.grad;
+
+            buildCheckinFeed();
+            buildNutritionFeed();
+            buildClientWorkouts(c.name);
+            switchTab(tab);
+            document.getElementById('client-subpage').classList.add('open');
+        }
+
+        function buildClientWorkouts(clientName) {
+            const panel = document.getElementById('tab-workouts');
+            const list  = workouts.filter(w => w.client === clientName);
+
+            const addBtn = `
+                <div style="padding:12px 16px 16px;">
+                    <button onclick="openBuilderForClient('${clientName}')"
+                        style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;
+                               padding:13px 16px;background:var(--primary-light);
+                               border:2px dashed var(--primary);border-radius:14px;cursor:pointer;
+                               color:var(--primary-dark);font-size:0.9rem;font-weight:800;
+                               font-family:inherit;letter-spacing:-0.01em;">
+                        ＋ Добавить тренировку
+                    </button>
+                </div>`;
+
+            if (!list.length) {
+                panel.innerHTML = `
+                    ${addBtn}
+                    <div style="text-align:center;padding:36px 24px;color:var(--text-3);font-size:0.85rem;">
+                        <div style="font-size:2rem;margin-bottom:12px;">🏋️</div>
+                        История тренировок появится здесь
+                    </div>`;
+                return;
+            }
+
+            const rows = list.map(w => {
+                const n = w.exercises.length;
+                const badgeClass = w.status === 'done' ? 'badge-done' : w.status === 'today' ? 'badge-today' : 'badge-plan';
+                const badgeText  = w.status === 'done' ? 'Завершена' : w.status === 'today' ? 'Сегодня' : 'Запланирована';
+                return `
+                <div class="workout-row" onclick="showPage('workouts'); openWorkout(${w.id});"
+                     style="margin:0 16px 10px; width:calc(100% - 32px);">
+                    <div class="workout-row-icon" style="background:${w.iconBg};">${w.icon}</div>
+                    <div class="workout-row-info">
+                        <div class="workout-row-name">${w.name}</div>
+                        <div class="workout-row-meta">${w.dateText} · ${w.time} · ${n} ${exWord(n)}</div>
+                    </div>
+                    <div class="workout-row-badge ${badgeClass}">${badgeText}</div>
+                </div>`;
+            }).join('');
+
+            panel.innerHTML = `<div style="padding-top:12px;">${addBtn}${rows}<div style="height:20px;"></div></div>`;
+        }
+
+        function openBuilderForClient(clientName) {
+            showPage('workouts');   // активирует page-workouts + goTo('screen-list')
+            openBuilder(null);      // очищает конструктор, goTo('screen-builder')
+            // переопределяем клиента после openBuilder(null), т.к. тот ставит дефолт
+            selectedClient = clientName;
+            document.getElementById('client-chip-text').textContent = clientName;
+        }
+
+        function closeClientProfile() {
+            document.getElementById('client-subpage').classList.remove('open');
+        }
+
+        /* ─── Inner tabs ─── */
+        function switchTab(tab) {
+            const tabs = ['feed', 'nutrition', 'workouts', 'profile'];
+            document.querySelectorAll('.inner-tab').forEach((t, i) => {
+                t.classList.toggle('active', tabs[i] === tab);
+            });
+            tabs.forEach(id => {
+                document.getElementById('tab-' + id).classList.toggle('active', id === tab);
+            });
+        }
+
+        /* ─── Nutrition feed ─── */
+        function buildNutritionFeed(periodKeys) {
+            // periodKeys: Set of date keys to show; undefined = show default (showInFeed)
+            const feed = document.getElementById('nutrition-feed');
+            const source = periodKeys
+                ? dailyNutrition.filter(d => periodKeys.has(d.key))
+                : dailyNutrition.filter(d => d.showInFeed);
+
+            feed.innerHTML = source.map((day, idx) => {
+                const mealsHtml = day.meals.length
+                    ? day.meals.map(m => {
+                        const photo = m.hasPhoto
+                            ? `<div class="meal-thumb" onclick="openLightbox('${m.grad}','${m.name} · ${day.date}','${m.kcal} ккал')">
+                                   <div class="meal-thumb-inner" style="background:${m.grad}">${m.emoji}</div>
+                               </div>`
+                            : `<div class="meal-no-photo">Нет<br>фото</div>`;
+                        return `
+                        <div class="meal-block">
+                            <span class="meal-icon">${m.icon}</span>
+                            <div class="meal-info">
+                                <div class="meal-name">${m.name}</div>
+                                <div class="meal-kcal">${m.kcal} ккал</div>
+                            </div>
+                            ${photo}
+                        </div>`;
+                    }).join('')
+                    : `<div style="padding:10px 16px 14px;font-size:0.78rem;color:var(--text-3);">Детали по приёмам не загружены</div>`;
+
+                const isFirst = idx === 0;
+                return `
+                <div class="nutr-day-card" data-key="${day.key}">
+                    <div class="nutr-day-header card-head" onclick="toggleCard(this)">
+                        <div class="nutr-day-date">${day.date}</div>
+                        <button class="card-toggle${isFirst ? ' open' : ''}">›</button>
+                    </div>
+                    <div class="nutr-day-total">
+                        <span class="kbzhu-tag tag-kcal">${day.total.kcal} ккал</span>
+                        <span class="kbzhu-tag tag-prot">Б ${day.total.prot}г</span>
+                        <span class="kbzhu-tag tag-fat">Ж ${day.total.fat}г</span>
+                        <span class="kbzhu-tag tag-carb">У ${day.total.carb}г</span>
+                    </div>
+                    <div class="card-body${isFirst ? ' open' : ''}">
+                        ${mealsHtml}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        /* ─── Checkin feed ─── */
+        function buildCheckinFeed() {
+            const feed = document.getElementById('checkin-feed');
+            feed.innerHTML = checkinData.map((c, idx) => {
+                const thumbs = c.photos.map(p => `
+                    <div class="photo-thumb" onclick="openLightbox('${p.grad}','${p.label}','${c.date}')">
+                        <div class="photo-thumb-inner" style="background:${p.grad}">${p.emoji}</div>
+                    </div>`).join('');
+
+                const notes = c.notes.map(n => `
+                    <div class="note-entry">
+                        <div class="note-entry-date">${n.date}</div>
+                        <div class="note-entry-text">${n.text}</div>
+                    </div>`).join('');
+
+                const isFirst = idx === 0;
+                return `
+                <div class="checkin-card">
+                    <div class="card-head" onclick="toggleCard(this)">
+                        <div class="checkin-date">${c.date}</div>
+                        <button class="card-toggle${isFirst ? ' open' : ''}">›</button>
+                    </div>
+                    <div class="kbzhu-row">
+                        <span class="kbzhu-tag tag-kcal"> ${c.norm.kcal} ккал</span>
+                        <span class="kbzhu-tag tag-prot">Б ${c.norm.prot}г</span>
+                        <span class="kbzhu-tag tag-fat">Ж ${c.norm.fat}г</span>
+                        <span class="kbzhu-tag tag-carb">У ${c.norm.carb}г</span>
+                    </div>
+                    <div class="card-body${isFirst ? ' open' : ''}">
+                        <button class="nutr-btn" onclick="openNutrition('${c.periodStart}','${c.periodEnd}',${c.norm.kcal},${c.norm.prot})">📋 Отчёт по питанию</button>
+                        <div class="photo-strip">${thumbs}</div>
+                        <div class="notes-section">
+                            <div class="notes-section-title">✏️ Заметки тренера</div>
+                            ${notes}
+                            <textarea class="note-new-textarea" rows="2" placeholder="Новая заметка…"></textarea>
+                            <button class="note-save-btn">Сохранить</button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        /* ─── Nutrition sheet ─── */
+        function openNutrition(periodStart, periodEnd, normKcal, normProt) {
+            const months = ['','янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+            const fmtDate = key => {
+                const [,, m, dy] = key.match(/(\d{4})-(\d{2})-(\d{2})/) || [];
+                return `${parseInt(dy)} ${months[parseInt(m)]}`;
+            };
+
+            // Собираем дни периода из единого источника dailyByKey, от новых к старым
+            const start = new Date(periodStart);
+            const end   = new Date(periodEnd);
+            const days  = [];
+            for (let cur = new Date(end); cur >= start; cur.setDate(cur.getDate() - 1)) {
+                const key = cur.toISOString().slice(0, 10);
+                if (dailyByKey[key]) days.push(dailyByKey[key]);
+            }
+
+            // ⚠️ если ккал превышает норму тренера >10% или <20%, либо белок <80% от нормы
+            const isOk = d =>
+                d.total.kcal <= normKcal * 1.10 &&
+                d.total.kcal >= normKcal * 0.80 &&
+                d.total.prot >= normProt * 0.80;
+
+            const okCount = days.filter(isOk).length;
+            const avgKcal = days.length ? Math.round(days.reduce((s,d) => s + d.total.kcal, 0) / days.length) : 0;
+            const avgProt = days.length ? Math.round(days.reduce((s,d) => s + d.total.prot, 0) / days.length) : 0;
+
+            document.getElementById('sheet-title').textContent =
+                `Питание · ${fmtDate(periodStart)} — ${fmtDate(periodEnd)}`;
+
+            const summaryHtml = `
+                <div class="period-summary">
+                    <div>
+                        <div class="period-summary-avg">Среднее: ${avgKcal} ккал · Б ${avgProt}г</div>
+                        <div class="period-summary-sub">Норма: ${normKcal} ккал · Б ${normProt}г · ${days.length} дней</div>
+                    </div>
+                    <div class="period-ok-badge">✅ ${okCount} из ${days.length}</div>
+                </div>`;
+
+            const rowsHtml = days.map(d => {
+                const ok        = isOk(d);
+                const icon      = ok ? '✅' : '⚠️';
+                const kcalOver  = d.total.kcal > normKcal * 1.10;
+                const kcalUnder = d.total.kcal < normKcal * 0.80;
+                const protLow   = d.total.prot < normProt * 0.80;
+                const kcalColor = (kcalOver || kcalUnder) ? '#ef4444' : '#1a1a2e';
+                const protColor = protLow ? '#ef4444' : '#065f46';
+                return `
+                <div class="period-day-row">
+                    <span class="period-day-icon">${icon}</span>
+                    <span class="period-day-label">${fmtDate(d.key)}</span>
+                    <span class="period-day-kcal" style="color:${kcalColor}">${d.total.kcal} ккал</span>
+                    <div class="period-day-macros">
+                        <span class="period-macro-tag" style="background:#d1fae5;color:${protColor}">Б ${d.total.prot}</span>
+                        <span class="period-macro-tag" style="background:#fee2e2;color:#991b1b">Ж ${d.total.fat}</span>
+                        <span class="period-macro-tag" style="background:#e0f2fe;color:#075985">У ${d.total.carb}</span>
+                    </div>
+                </div>`;
+            }).join('');
+
+            document.getElementById('sheet-body').innerHTML = summaryHtml + (rowsHtml || '<div style="padding:20px;text-align:center;color:var(--text-3);font-size:0.85rem;">Данных за период нет</div>');
+
+            // Фильтруем вкладку "Питание" — показываем только дни этого периода
+            const periodKeys = new Set(days.map(d => d.key));
+            buildNutritionFeed(periodKeys);
+
+            document.getElementById('sheet-overlay').classList.add('open');
+        }
+
+        function closeSheet(e) {
+            if (e && e.target !== document.getElementById('sheet-overlay')) return;
+            document.getElementById('sheet-overlay').classList.remove('open');
+            buildNutritionFeed(); // восстанавливаем полный фид
+        }
+
+        /* ─── Lightbox ─── */
+        function openLightbox(grad, label, date) {
+            document.getElementById('lightbox-img').style.background = grad;
+            document.getElementById('lightbox-img').textContent = '';
+            document.getElementById('lightbox-label').textContent    = label;
+            document.getElementById('lightbox-sublabel').textContent = date;
+            document.getElementById('photo-lightbox').classList.add('open');
+        }
+
+        function closeLightbox() {
+            document.getElementById('photo-lightbox').classList.remove('open');
+        }
+
+        /* ─── Card toggle ─── */
+        function toggleCard(head) {
+            const card   = head.parentElement;
+            const body   = card.querySelector('.card-body');
+            const toggle = head.querySelector('.card-toggle');
+            const open   = body.classList.toggle('open');
+            toggle.classList.toggle('open', open);
+        }
+
+        /* ─── Theme stub ─── */
+        function selectTheme(mode) {
+            const lightBtn = document.getElementById('theme-light-btn');
+            const darkBtn  = document.getElementById('theme-dark-btn');
+            if (mode === 'light') {
+                lightBtn.style.border = '2px solid var(--primary)';
+                lightBtn.style.color  = 'var(--text)';
+                lightBtn.style.fontWeight = '700';
+                darkBtn.style.border  = '2px solid var(--border)';
+                darkBtn.style.color   = 'var(--text-2)';
+                darkBtn.style.fontWeight = '600';
+            } else {
+                darkBtn.style.border  = '2px solid var(--primary)';
+                darkBtn.style.color   = 'var(--text)';
+                darkBtn.style.fontWeight = '700';
+                lightBtn.style.border = '2px solid var(--border)';
+                lightBtn.style.color  = 'var(--text-2)';
+                lightBtn.style.fontWeight = '600';
+                // Dark theme coming soon — snap back after 600ms
+                setTimeout(() => selectTheme('light'), 600);
+            }
+        }
+
+        /* ─── Init ─── */
+        buildWeekStrip();
+        renderSchedule(TODAY.getDate(), TODAY.getMonth()+1, TODAY.getFullYear());
+        buildClientsList();
+
+        /* ══════════════════════════════════════════
+           WORKOUTS — data + logic (from training.html)
+        ══════════════════════════════════════════ */
+
+        /* ── Navigation within workouts ── */
+        function goTo(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const el = document.getElementById(id);
+            el.classList.add('active');
+            el.scrollTop = 0;
+        }
+
+        /* ── Workout data ── */
+        let nextId = 6;
+        let workouts = [
+            {
+                id: 1, client: 'Иван Петров', name: 'Силовая A',
+                dateText: 'Сегодня', time: '10:00', status: 'today',
+                icon: '🏋️', iconBg: '#ede9fe',
+                exercises: [
+                    { name: 'Жим штанги лёжа',      sets: [12,10,10,8], weight: '60', note: 'Следи за техникой на последних повторах' },
+                    { name: 'Приседания со штангой', sets: [15,15,12],   weight: '70', note: '' },
+                    { name: 'Подтягивания',          sets: [10,8,6],     weight: 'б/в', note: '' },
+                ]
+            },
+            {
+                id: 2, client: 'Иван Петров', name: 'Силовая B',
+                dateText: '5 апреля', time: '10:00', status: 'done',
+                icon: '🏋️', iconBg: '#d1fae5',
+                exercises: [
+                    { name: 'Жим штанги лёжа',      sets: [10,10,8],  weight: '65', note: '' },
+                    { name: 'Тяга штанги в наклоне', sets: [12,12,10], weight: '50', note: '' },
+                    { name: 'Жим штанги стоя',       sets: [10,10,8],  weight: '40', note: '' },
+                ]
+            },
+            {
+                id: 3, client: 'Иван Петров', name: 'Кардио',
+                dateText: '3 апреля', time: '10:00', status: 'done',
+                icon: '🏃', iconBg: '#fee2e2',
+                exercises: [
+                    { name: 'Бег на дорожке', sets: [1], weight: '', note: '20 минут' },
+                    { name: 'Велотренажёр',   sets: [1], weight: '', note: '15 минут' },
+                    { name: 'Скакалка',       sets: [3], weight: '', note: '' },
+                ]
+            },
+            {
+                id: 4, client: 'Мария Сидорова', name: 'Функциональная',
+                dateText: '9 апреля', time: '12:00', status: 'plan',
+                icon: '🤸', iconBg: '#fce7f3',
+                exercises: [
+                    { name: 'Приседания со штангой', sets: [15,15,12,12], weight: '40', note: '' },
+                    { name: 'Планка',                sets: [60,60,60],    weight: '', note: 'Секунды' },
+                    { name: 'Скручивания',           sets: [20,20],       weight: '', note: '' },
+                    { name: 'Выпады',                sets: [12,12],       weight: '10', note: 'На каждую ногу' },
+                ]
+            },
+            {
+                id: 5, client: 'Мария Сидорова', name: 'Силовая A',
+                dateText: '5 апреля', time: '12:00', status: 'done',
+                icon: '🏋️', iconBg: '#d1fae5',
+                exercises: [
+                    { name: 'Жим гантелей лёжа',  sets: [12,12,10], weight: '12', note: '' },
+                    { name: 'Тяга верхнего блока', sets: [12,12,10], weight: '30', note: '' },
+                    { name: 'Разводка гантелей',   sets: [15,15,12], weight: '8',  note: '' },
+                ]
+            },
+        ];
+
+        let editingId        = null;
+        let currentWorkoutId = null;
+
+        function exWord(n) { return n === 1 ? 'упражнение' : n < 5 ? 'упражнения' : 'упражнений'; }
+
+        function renderWorkoutList() {
+            const list = document.getElementById('workout-list');
+            list.innerHTML = '';
+            const clients = [...new Set(workouts.map(w => w.client))];
+            clients.forEach((client, ci) => {
+                const label = document.createElement('div');
+                label.className = 'client-section-label';
+                if (ci > 0) label.style.marginTop = '8px';
+                label.textContent = client;
+                list.appendChild(label);
+                workouts.filter(w => w.client === client).forEach(w => {
+                    const badgeClass = w.status === 'done' ? 'badge-done' : w.status === 'today' ? 'badge-today' : 'badge-plan';
+                    const badgeText  = w.status === 'done' ? 'Завершена' : w.status === 'today' ? 'Сегодня' : 'Запланирована';
+                    const n = w.exercises.length;
+                    const row = document.createElement('div');
+                    row.className = 'workout-row';
+                    row.onclick = () => openWorkout(w.id);
+                    row.innerHTML = `
+                        <div class="workout-row-icon" style="background:${w.iconBg};">${w.icon}</div>
+                        <div class="workout-row-info">
+                            <div class="workout-row-name">${w.name}</div>
+                            <div class="workout-row-meta">${w.dateText} · ${w.time} · ${n} ${exWord(n)}</div>
+                        </div>
+                        <div class="workout-row-badge ${badgeClass}">${badgeText}</div>`;
+                    list.appendChild(row);
+                });
+            });
+            const spacer = document.createElement('div');
+            spacer.style.height = '80px';
+            list.appendChild(spacer);
+        }
+
+        function openWorkout(id) {
+            currentWorkoutId = id;
+            const w = workouts.find(x => x.id === id);
+            if (!w) return;
+            const view = document.getElementById('screen-view');
+            const initials = w.client.split(' ').map(n => n[0]).join('').slice(0, 2);
+            view.querySelector('.view-avatar').textContent       = initials;
+            view.querySelector('.view-client-name').textContent  = w.client;
+            view.querySelector('.view-workout-name').textContent = w.name;
+            view.querySelector('.view-meta-row').innerHTML = `
+                <span>📅 ${w.dateText}</span>
+                <span>⏱ ${w.time}</span>
+                <span>🏋️ ${w.exercises.length} упр.</span>`;
+            view.querySelector('.view-ex-list').innerHTML = w.exercises.map((ex, i) => {
+                const weightLine = ex.weight
+                    ? `⚖️ ${ex.weight}${isNaN(ex.weight) ? '' : ' кг'}${ex.note ? ' · ' + ex.note : ''}`
+                    : ex.note || '';
+                return `
+                <div class="view-ex-card">
+                    <div class="view-ex-name">${i + 1}. ${ex.name}</div>
+                    <div class="view-sets-row">
+                        ${ex.sets.map(s => `<div class="view-set-chip">${s} пов</div>`).join('')}
+                    </div>
+                    ${weightLine ? `<div class="view-weight">${weightLine}</div>` : ''}
+                </div>`;
+            }).join('');
+            goTo('screen-view');
+        }
+
+        function openBuilder(editId) {
+            editingId = editId;
+            const builder   = document.getElementById('screen-builder');
+            const container = builder.querySelector('.exercise-cards');
+            container.innerHTML = '';
+            builder.querySelector('.top-bar-title').textContent =
+                editId !== null ? 'Редактировать' : 'Новая тренировка';
+            if (editId !== null) {
+                const w = workouts.find(x => x.id === editId);
+                selectedClient = w.client;
+                document.getElementById('client-chip-text').textContent = w.client;
+                document.getElementById('date-chip-text').textContent   = w.dateText;
+                w.exercises.forEach((ex, i) =>
+                    container.appendChild(buildExCard(i + 1, ex.name, ex.sets, ex.weight, ex.note)));
+            } else {
+                selectedClient = 'Иван Петров';
+                document.getElementById('client-chip-text').textContent = 'Иван Петров';
+                document.getElementById('date-chip-text').textContent   = '9 апреля';
+            }
+            goTo('screen-builder');
+        }
+
+        function buildExCard(idx, name, sets, weight, note) {
+            const card = document.createElement('div');
+            card.className = 'ex-card';
+            card.innerHTML = `
+                <div class="ex-card-head">
+                    <div class="ex-num">${idx}</div>
+                    <div class="ex-name">${name}</div>
+                    <button class="ex-del" onclick="this.closest('.ex-card').remove(); renumberExercises()">✕</button>
+                </div>
+                <div class="ex-sets-row">
+                    ${sets.map(s => `<div class="set-chip"><input class="set-chip-input" type="number" value="${s}" min="1" max="99"><span class="set-chip-label">пов</span></div>`).join('')}
+                    <button class="set-add-btn" onclick="addSet(this)">＋</button>
+                </div>
+                <div class="ex-weight-row">
+                    <span class="weight-label">Вес:</span>
+                    <input class="weight-input" type="text" value="${weight}">
+                    <span class="weight-unit">кг</span>
+                </div>
+                <div class="ex-note-row">
+                    <textarea class="ex-note-input" rows="1" placeholder="Комментарий для клиента…">${note}</textarea>
+                </div>`;
+            return card;
+        }
+
+        function collectExercises() {
+            return Array.from(document.querySelectorAll('#screen-builder .exercise-cards .ex-card')).map(card => ({
+                name:   card.querySelector('.ex-name').textContent,
+                sets:   Array.from(card.querySelectorAll('.set-chip-input')).map(inp => parseInt(inp.value) || 10),
+                weight: card.querySelector('.weight-input').value,
+                note:   card.querySelector('.ex-note-input').value,
+            }));
+        }
+
+        function addSet(btn) {
+            const row  = btn.closest('.ex-sets-row');
+            const chip = document.createElement('div');
+            chip.className = 'set-chip';
+            chip.innerHTML = `<input class="set-chip-input" type="number" value="10" min="1" max="99"><span class="set-chip-label">пов</span>`;
+            row.insertBefore(chip, btn);
+            chip.querySelector('input').focus();
+        }
+
+        function renumberExercises() {
+            document.querySelectorAll('#screen-builder .ex-card').forEach((card, i) => {
+                card.querySelector('.ex-num').textContent = i + 1;
+            });
+        }
+
+        /* ── Exercise library ── */
+        const exerciseLib = [
+            { name:'Жим штанги лёжа',        cat:'chest',     icon:'🏋️', bg:'#ede9fe' },
+            { name:'Жим гантелей лёжа',       cat:'chest',     icon:'🏋️', bg:'#ede9fe' },
+            { name:'Разводка гантелей',       cat:'chest',     icon:'🏋️', bg:'#ede9fe' },
+            { name:'Отжимания',               cat:'chest',     icon:'💪', bg:'#ede9fe' },
+            { name:'Приседания со штангой',   cat:'legs',      icon:'🏋️', bg:'#fce7f3' },
+            { name:'Жим ногами',              cat:'legs',      icon:'🦵', bg:'#fce7f3' },
+            { name:'Выпады',                  cat:'legs',      icon:'🦵', bg:'#fce7f3' },
+            { name:'Румынская тяга',          cat:'legs',      icon:'🏋️', bg:'#fce7f3' },
+            { name:'Подтягивания',            cat:'back',      icon:'🤸', bg:'#d1fae5' },
+            { name:'Тяга штанги в наклоне',   cat:'back',      icon:'🏋️', bg:'#d1fae5' },
+            { name:'Тяга верхнего блока',     cat:'back',      icon:'🏋️', bg:'#d1fae5' },
+            { name:'Становая тяга',           cat:'back',      icon:'🏋️', bg:'#d1fae5' },
+            { name:'Жим штанги стоя',         cat:'shoulders', icon:'🏋️', bg:'#fef3c7' },
+            { name:'Махи гантелями',          cat:'shoulders', icon:'💪', bg:'#fef3c7' },
+            { name:'Подъём штанги на бицепс', cat:'arms',      icon:'💪', bg:'#fee2e2' },
+            { name:'Французский жим',         cat:'arms',      icon:'🏋️', bg:'#fee2e2' },
+            { name:'Бег на дорожке',          cat:'cardio',    icon:'🏃', bg:'#e0f2fe' },
+            { name:'Велотренажёр',            cat:'cardio',    icon:'🚴', bg:'#e0f2fe' },
+            { name:'Скакалка',                cat:'cardio',    icon:'🪢', bg:'#e0f2fe' },
+            { name:'Планка',                  cat:'core',      icon:'🧘', bg:'#f0fdf4' },
+            { name:'Скручивания',             cat:'core',      icon:'🧘', bg:'#f0fdf4' },
+        ];
+
+        let currentCat = 'all';
+
+        function renderLibrary(list) {
+            document.getElementById('ex-library').innerHTML = list.map(ex => `
+                <div class="lib-item" onclick="pickExercise('${ex.name}')">
+                    <div class="lib-item-icon" style="background:${ex.bg}">${ex.icon}</div>
+                    <div class="lib-item-info">
+                        <div class="lib-item-name">${ex.name}</div>
+                        <div class="lib-item-cat">${catLabel(ex.cat)}</div>
+                    </div>
+                    <div class="lib-item-add">＋</div>
+                </div>
+            `).join('');
+        }
+
+        function catLabel(cat) {
+            return { chest:'Грудь', legs:'Ноги', back:'Спина', shoulders:'Плечи', arms:'Руки', cardio:'Кардио', core:'Пресс' }[cat] || cat;
+        }
+
+        function filterLibrary(q) {
+            const filtered = exerciseLib.filter(ex =>
+                (currentCat === 'all' || ex.cat === currentCat) &&
+                ex.name.toLowerCase().includes(q.toLowerCase())
+            );
+            renderLibrary(filtered);
+        }
+
+        function selectCat(pill, cat) {
+            document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+            pill.classList.add('active');
+            currentCat = cat;
+            filterLibrary(document.querySelector('.search-input').value);
+        }
+
+        function pickExercise(name) {
+            const container = document.querySelector('#screen-builder .exercise-cards');
+            const idx = container.querySelectorAll('.ex-card').length + 1;
+            container.appendChild(buildExCard(idx, name, [10, 10, 10], '', ''));
+            goTo('screen-builder');
+        }
+
+        /* ── Client dropdown ── */
+        const clientList = ['Иван Петров', 'Мария Сидорова', 'Петр Иванов', 'Анна Волкова'];
+        let selectedClient = 'Иван Петров';
+
+        function toggleClientDropdown(e) {
+            e.stopPropagation();
+            const existing = document.getElementById('client-dropdown');
+            if (existing) { existing.remove(); return; }
+            const dd = document.createElement('div');
+            dd.id = 'client-dropdown';
+            dd.className = 'client-dropdown';
+            clientList.forEach(name => {
+                const item = document.createElement('div');
+                item.className = 'client-dropdown-item' + (name === selectedClient ? ' active' : '');
+                item.textContent = name;
+                item.onclick = () => selectClient(name);
+                dd.appendChild(item);
+            });
+            document.getElementById('client-chip').closest('.builder-meta').appendChild(dd);
+            setTimeout(() => document.addEventListener('click', () => dd.remove(), { once: true }), 0);
+        }
+
+        function selectClient(name) {
+            selectedClient = name;
+            document.getElementById('client-chip-text').textContent = name;
+            document.getElementById('client-dropdown')?.remove();
+        }
+
+        /* ── Date picker ── */
+        const ruMonths = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+
+        function triggerDatePicker() {
+            const input = document.getElementById('date-picker-hidden');
+            input.style.pointerEvents = 'auto';
+            input.showPicker ? input.showPicker() : input.click();
+            input.style.pointerEvents = 'none';
+        }
+
+        function onDateChange(iso) {
+            const [, m, d] = iso.split('-');
+            document.getElementById('date-chip-text').textContent = `${parseInt(d)} ${ruMonths[parseInt(m) - 1]}`;
+        }
+
+        /* ── Save workout ── */
+        function saveWorkout() {
+            const dateText  = document.getElementById('date-chip-text').textContent;
+            const exercises = collectExercises();
+            if (editingId !== null) {
+                const w = workouts.find(x => x.id === editingId);
+                w.client    = selectedClient;
+                w.dateText  = dateText;
+                w.exercises = exercises;
+                editingId = null;
+            } else {
+                workouts.push({
+                    id: nextId++, client: selectedClient, name: 'Новая тренировка',
+                    dateText, time: '10:00', status: 'plan',
+                    icon: '🏋️', iconBg: '#ede9fe', exercises,
+                });
+            }
+            renderWorkoutList();
+            goTo('screen-list');
+        }
+
+        /* ── Workout init (after data is declared) ── */
+        renderWorkoutList();
+        renderLibrary(exerciseLib);
+    </script>
+</body>
+</html>
